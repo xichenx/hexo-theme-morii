@@ -9,21 +9,30 @@
   const content = document.getElementById('article-share-content');
   const status = document.getElementById('article-share-status');
   const nativeButton = document.getElementById('article-share-native');
+  const sectionButton = document.getElementById('article-share-section');
+  const article = document.querySelector('.article-body');
+  let sectionURL;
   let opener;
   let session = 0;
   document.getElementById('article-share-title').textContent = title;
   const hint = typeof navigator.share === 'function'
     ? t("可复制链接，或通过系统分享选择应用。")
     : t("当前浏览器不支持系统分享，可复制后粘贴到其他应用。");
-  document.querySelectorAll('[data-share-article]').forEach(button => {
-    button.hidden = false;
+  document.querySelectorAll('[data-share-article], [data-share-section]').forEach(button => {
+    const openSection = button.hasAttribute('data-share-section');
+    if (!openSection) button.hidden = false;
     button.addEventListener('click', () => {
-      if (document.documentElement.dataset.printPreview === 'true' || document.querySelector('dialog[open]')) return;
+      const openDialog = document.querySelector('dialog[open]');
+      if (document.documentElement.dataset.printPreview === 'true' || dialog.open || (openDialog && !openDialog.contains(button))) return;
+      const section = article?.dataset.activeSection;
+      sectionURL = section ? url.split('#')[0] + '#' + encodeURIComponent(section) : '';
+      sectionButton.hidden = !sectionURL;
       opener = button;
-      content.value = url;
+      content.value = (openSection && sectionURL) || url;
       status.textContent = hint;
       session++;
       dialog.showModal();
+      if (openSection && sectionURL) sectionButton.focus();
     });
   });
   const copy = async (text, label) => {
@@ -40,6 +49,7 @@
     }
   };
   document.getElementById('article-share-copy').addEventListener('click', () => copy(url, t("文章链接")));
+  sectionButton.addEventListener('click', () => copy(sectionURL, t("章节链接")));
   document.getElementById('article-share-markdown').addEventListener('click', () => copy(markdown, t(" Markdown 链接")));
   nativeButton.hidden = typeof navigator.share !== 'function';
   nativeButton.addEventListener('click', async () => {

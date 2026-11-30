@@ -47,6 +47,14 @@ hexo.extend.helper.register('morii_seo', function (page) {
     description, image, canonical, noindex, isPost, published, modified
   };
 
+  if (firstHome) {
+    const providers = { google: 'google-site-verification', baidu: 'baidu-site-verification', bing: 'msvalidate.01' };
+    metadata.verification = Object.entries(providers).flatMap(([provider, name]) => {
+      const token = options.verification?.[provider];
+      return typeof token === 'string' && token.trim() ? [{ name, content: token.trim() }] : [];
+    });
+  }
+
   if (noindex || !canonical || options.structured_data === false) return metadata;
 
   const home = canonicalURL(site);

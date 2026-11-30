@@ -48,6 +48,7 @@
   });
   const progress = document.querySelector('.reading-progress');
   const progressBar = document.querySelector('.reading-progress__bar');
+  const shareDialog = document.getElementById('article-share-dialog');
   const headerTitle = document.querySelector('.header-post-title');
   const siteHeader = headerTitle?.closest('.site-header');
   const brandCopy = siteHeader?.querySelector('.brand__copy');
@@ -110,6 +111,7 @@
       if (heading.getBoundingClientRect().top > 150) break;
       active = heading;
     }
+    if (shareDialog && active && article.dataset.activeSection !== active.id) article.dataset.activeSection = active.id;
     tocLinks.forEach(link => {
       if (active && link.hash === `#${encodeURIComponent(active.id)}`) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
@@ -219,6 +221,12 @@
       }));
     });
     tocLinks = tocContainers.flatMap(toc => [...toc.querySelectorAll('a')]);
+    if (shareDialog) {
+      delete article.dataset.activeSection;
+      if (typeof shareDialog.showModal === 'function') {
+        document.querySelectorAll('[data-share-section]').forEach(button => { button.hidden = !headings.length; });
+      }
+    }
     tocFilters.forEach(apply => apply());
     tocLinks.forEach(link => link.addEventListener('click', () => {
       const mobile = link.closest('.mobile-toc');

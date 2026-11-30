@@ -6,3 +6,5 @@
 .toc-content
   each heading in morii_toc(page.content)
     a(href='#' + heading.id class=heading.level > 2 ? 'toc-sub' : '')= heading.text
+if !theme.article || !theme.article.share || theme.article.share.enable !== false
+  button.button.service-button(type='button' data-share-section aria-haspopup='dialog' aria-controls='article-share-dialog' hidden)= morii_t("分享当前章节")

@@ -1,6 +1,10 @@
 # 页面布局。也可写入博客根目录的 _config.morii.yml，升级主题时无需修改主题文件。
 appearance:
   back_to_top_percent: false # 在返回顶部按钮上显示当前页面的滚动百分比
+  theme_schedule:
+    enable: false
+    dark_start: '18:00' # 两个时间均使用访客的本地时间
+    dark_end: '06:00'
   wallpaper:
     image: ''         # 全站背景图，留空沿用默认背景
     dark_image: ''    # 可选，深色模式专用背景图
@@ -225,6 +229,10 @@ performance:
 
 seo:
   structured_data: true
+  verification:
+    google: '' # 只填 meta 标签的 content 值
+    baidu: ''
+    bing: ''
   sitemap: true # 生成 sitemap.xml，排除 noindex 页面
   robots: true # 生成 robots.txt；已有同名文件时使用原文件
   # 全站分享图；单篇文章 share_image 优先于 cover，建议填写站内路径或 HTTPS 地址。

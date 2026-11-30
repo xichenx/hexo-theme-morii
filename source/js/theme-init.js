@@ -3,7 +3,17 @@
   try { stored = localStorage.getItem('morii-theme') || localStorage.getItem('mingzhi-theme'); } catch { /* Storage may be unavailable. */ }
   const dark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
   const root = document.documentElement;
-  root.dataset.theme = stored === 'dark' || stored === 'light' ? stored : dark ? 'dark' : 'light';
+  const schedule = document.currentScript?.dataset.themeSchedule;
+  if (schedule) {
+    const [start, end] = schedule.split(',').map(Number);
+    window.MoriiScheduledTheme = () => {
+      const now = new Date();
+      const minute = now.getHours() * 60 + now.getMinutes();
+      const night = start < end ? minute >= start && minute < end : minute >= start || minute < end;
+      return night ? 'dark' : 'light';
+    };
+  }
+  root.dataset.theme = stored === 'dark' || stored === 'light' ? stored : window.MoriiScheduledTheme?.() || (dark ? 'dark' : 'light');
   const chrome = document.querySelector('meta[name="theme-color"]');
   if (chrome && !chrome.dataset.inverse) chrome.content = chrome.dataset[root.dataset.theme];
   if (document.currentScript?.hasAttribute('data-promo-ink') && root.dataset.motion === 'on' &&

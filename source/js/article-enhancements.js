@@ -134,6 +134,44 @@
     }
     return mathLoad;
   };
+  const addMathCopy = (element, latex) => {
+    const actions = document.createElement('div');
+    actions.className = 'math-copy-actions';
+    const button = document.createElement('button');
+    button.className = 'button service-button';
+    button.type = 'button';
+    button.textContent = t("复制 LaTeX");
+    button.setAttribute('aria-label', button.textContent);
+    const status = document.createElement('span');
+    status.className = 'sr-only';
+    status.setAttribute('role', 'status');
+    actions.append(button, status);
+    element.after(actions);
+    let source;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(latex);
+        if (source) source.hidden = true;
+        status.className = 'sr-only';
+        status.textContent = button.textContent = t("已复制");
+      } catch {
+        if (!source) {
+          source = document.createElement('textarea');
+          source.readOnly = true;
+          source.spellcheck = false;
+          source.value = latex;
+          source.setAttribute('aria-label', t("LaTeX 源码"));
+          actions.append(source);
+        }
+        source.hidden = false;
+        source.focus();
+        source.select();
+        status.className = '';
+        status.textContent = t("自动复制不可用，已选中内容，请长按或按 Ctrl/Cmd + C 复制。");
+      }
+    });
+    button.addEventListener('blur', () => { button.textContent = t("复制 LaTeX"); });
+  };
   const renderMath = async () => {
     const formulas = [...article.querySelectorAll('.morii-math:not([data-rendered])')];
     if (!formulas.length) return;
@@ -142,9 +180,12 @@
       for (const element of formulas) {
         if (!element.isConnected || element.dataset.rendered) continue;
         try {
-          window.katex.render(element.textContent, element, { displayMode: element.dataset.display !== 'false', throwOnError: true, trust: false, maxExpand: 1000 });
+          const latex = element.textContent;
+          const displayMode = element.dataset.display !== 'false';
+          window.katex.render(latex, element, { displayMode, throwOnError: true, trust: false, maxExpand: 1000 });
           element.dataset.rendered = 'true';
           if (element.nextElementSibling?.matches('.enhancement-retry')) element.nextElementSibling.remove();
+          if (displayMode) addMathCopy(element, latex);
         }
         catch { error(element, renderMath); }
       }

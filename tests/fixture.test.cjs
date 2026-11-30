@@ -420,10 +420,20 @@ test('optional enhancements and Waline produce configured assets and safe sharin
   }, themeOverrides: {
     article: { code: { viewer: false, start_collapsed: false }, enhancements: { mermaid: true, math: true }, toc: { enable: false, scroll_percent: false, style_simple: true }, related: { date_type: 'updated' }, navigation_order: 'oldest_first', sidebar_position: 'left', meta: { date_type: 'updated', word_count: true, reading_time: false } },
     comments: { enable: true, provider: 'waline', server_url: 'https://comments.example.test' },
-    seo: { default_image: '/share.jpg', structured_data: true }
+    seo: { default_image: '/share.jpg', structured_data: true, verification: { google: ' google-code ', baidu: 'code"><other>', bing: 'bing-code', arbitrary: 'ignore' } },
+    appearance: { theme_schedule: { enable: true, dark_start: '18:00', dark_end: '06:00' } }
   } });
+  const home = new JSDOM(fs.readFileSync(path.join(output, 'index.html'), 'utf8'));
+  for (const [name, token] of [['google-site-verification', 'google-code'], ['baidu-site-verification', 'code"><other>'], ['msvalidate.01', 'bing-code']]) {
+    assert.equal(home.window.document.head.querySelector(`meta[name="${name}"]`).content, token);
+  }
+  assert.equal(home.window.document.querySelector('other, meta[name="arbitrary"]'), null);
+  assert.equal(home.window.document.querySelector('script[data-theme-schedule]').dataset.themeSchedule, '1080,360');
+  assert.ok(home.window.document.querySelector('#navigation-dialog [data-theme-auto]'));
+  home.window.close();
   const dom = new JSDOM(fs.readFileSync(path.join(output, 'posts/welcome/index.html'), 'utf8'));
   const d = dom.window.document;
+  assert.equal(d.head.querySelector('meta[name$="-site-verification"], meta[name="msvalidate.01"]'), null);
   assert.equal(d.querySelector('.article-body').dataset.codeViewer, 'false');
   assert.equal(d.querySelector('.article-body').dataset.codeStartCollapsed, 'false');
   const headerDates = d.querySelectorAll('.article-header .article-meta time[datetime]');

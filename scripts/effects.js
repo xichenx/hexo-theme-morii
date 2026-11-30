@@ -1,4 +1,17 @@
 'use strict';
+hexo.extend.helper.register('morii_theme_schedule', () => {
+  const schedule = hexo.theme.config.appearance?.theme_schedule;
+  if (schedule?.enable !== true) return;
+  const minutes = value => {
+    if (typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) return;
+    const [hours, mins] = value.split(':').map(Number);
+    return hours * 60 + mins;
+  };
+  const start = minutes(schedule.dark_start);
+  const end = minutes(schedule.dark_end);
+  if (start !== undefined && end !== undefined && start !== end) return `${start},${end}`;
+});
+
 hexo.extend.helper.register('morii_effects', () => {
   const config = hexo.theme.config.appearance?.effects || {};
   const enabled = config.enable !== false;

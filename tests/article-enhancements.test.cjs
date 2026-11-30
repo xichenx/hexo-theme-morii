@@ -89,6 +89,34 @@ test('concurrent math rendering shares one request and can retry after a load fa
   } finally { dom.window.close(); }
 });
 
+test('display math copies the original LaTeX and offers it for manual selection if copying fails', async () => {
+  const dom = new JSDOM('<article class="article-body"><span class="morii-math" data-display="true"></span><span class="morii-math" data-display="false">x</span></article><script id="config" data-math="/math.js"></script>', { runScripts: 'outside-only' });
+  const w = dom.window;
+  const d = w.document;
+  const latex = String.raw`\frac{a}{b}`;
+  d.querySelector('.morii-math').textContent = latex;
+  Object.defineProperty(d, 'currentScript', { value: d.getElementById('config') });
+  w.katex = { render: (_, element) => { element.textContent = 'Rendered'; } };
+  let copied;
+  w.navigator.clipboard = { writeText: async value => { copied = value; } };
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  try {
+    w.eval(source);
+    await settle();
+    assert.equal(d.querySelectorAll('.math-copy-actions').length, 1);
+    const button = d.querySelector('.math-copy-actions button');
+    button.click();
+    await settle();
+    assert.equal(copied, latex);
+    w.navigator.clipboard.writeText = async () => { throw Error('Denied'); };
+    button.click();
+    await settle();
+    const field = d.querySelector('.math-copy-actions textarea');
+    assert.equal(field, d.activeElement);
+    assert.equal(field.value.substring(field.selectionStart, field.selectionEnd), latex);
+  } finally { w.close(); }
+});
+
 test('diagrams redraw for theme changes while keeping one figure and the source disclosure state', async () => {
   const dom = new JSDOM('<article class="article-body"><pre class="morii-diagram-source">graph TD; A-->B;</pre></article><script id="config" data-mermaid="/mermaid.js"></script>', { runScripts: 'outside-only' });
   const w = dom.window; const themes = []; const ids = []; let fail = false;

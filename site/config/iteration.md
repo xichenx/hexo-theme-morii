@@ -162,6 +162,8 @@ E = mc^2
 
 行内形式使用 `{% math inline %}x^2{% endmath %}`。使用独立标签可避免 Markdown 提前处理公式里的下划线、反斜杠等字符。本轮不自动识别正文中的 `$...$`。
 
+独立公式渲染成功后，可以点击「复制 LaTeX」取得可编辑的原始公式。浏览器无法访问剪贴板时，按钮会展示并选中源码，供手动复制。
+
 公式使用 KaTeX，默认不信任公式中的 HTML 指令。图表与公式库仅在启用且页面出现对应内容时下载，普通文章不会加载这些库。默认固定版本；可通过以下配置换为自托管资源：
 
 ```yaml
@@ -241,6 +243,18 @@ seo:
 在博客的 `_config.morii.yml` 设置上面的选项，图片需要自行提供。设为 `structured_data: false` 可关闭 JSON-LD。
 
 404、稍后阅读和受密码保护的文章会输出 `noindex`。若希望搜索引擎跳过某篇文章或独立页面，可在它的 Front Matter 中加入 `noindex: true`。页面仍可通过原地址访问。
+
+### 站点所有权验证
+
+在搜索引擎的站长工具中选择 HTML 标签验证，将对应标签的 `content` 值填入博客的 `_config.morii.yml`。主题在首页静态生成非空的验证标签，重新部署后可回到各平台完成验证。Google Search Console 使用 [网址前缀资源的 HTML 标签验证](https://support.google.com/webmasters/answer/9008080#meta_tag_verification)。
+
+```yaml
+seo:
+  verification:
+    google: ''
+    baidu: ''
+    bing: ''
+```
 
 ### Sitemap 与 robots.txt
 

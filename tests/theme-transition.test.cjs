@@ -5,6 +5,45 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const source = fs.readFileSync(path.join(__dirname, '../source/js/theme.js'), 'utf8');
+test('scheduled theme is resolved before first paint and updates chrome at a minute boundary', () => {
+  const dom = new JSDOM('<meta name="theme-color" content="#eee" data-light="#eee" data-dark="#222"><script id="boot" data-theme-schedule="1080,360"></script><button id="theme-toggle"></button><button data-theme-auto hidden></button>', {
+    url: 'https://example.test', runScripts: 'outside-only', pretendToBeVisual: true
+  });
+  const { window: w } = dom;
+  const d = w.document;
+  let now = new Date(2026, 0, 1, 17, 59, 59).getTime();
+  const NativeDate = w.Date;
+  w.Date = class extends NativeDate { constructor() { super(now); } static now() { return now; } };
+  Object.defineProperty(d, 'currentScript', { value: d.getElementById('boot') });
+  const theme = () => d.documentElement.dataset.theme;
+  const chrome = () => d.querySelector('meta').content;
+  const init = fs.readFileSync(path.join(__dirname, '../source/js/theme-init.js'), 'utf8');
+  w.matchMedia = () => ({ matches: true, addEventListener() {} });
+  w.eval(init);
+  assert.equal(theme(), 'light');
+  assert.equal(chrome(), '#eee');
+  let tick, delay;
+  w.setTimeout = (callback, ms) => { tick = callback; delay = ms; return 1; };
+  w.eval(source);
+  assert.equal(delay, 1000);
+  now += 1000;
+  tick();
+  assert.equal(theme(), 'dark');
+  assert.equal(chrome(), '#222');
+  d.getElementById('theme-toggle').click();
+  assert.equal(w.localStorage.getItem('morii-theme'), 'light');
+  w.dispatchEvent(new w.Event('pageshow'));
+  assert.equal(theme(), 'light');
+  d.querySelector('[data-theme-auto]').click();
+  assert.equal(theme(), 'dark');
+  assert.equal(chrome(), '#222');
+  assert.equal(w.localStorage.getItem('morii-theme'), null);
+  now = new Date(2026, 0, 2, 6).getTime();
+  d.dispatchEvent(new w.Event('visibilitychange'));
+  assert.equal(theme(), 'light');
+  assert.equal(chrome(), '#eee');
+  dom.window.close();
+});
 function fixture({ supported = true, reduced = false, motion = 'on', fail = false } = {}) {
   const dom = new JSDOM(`<html data-theme="light" data-motion="${motion}" data-theme-transition="on"><button id="theme-toggle">Theme</button></html>`, { url: 'https://example.test', runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom; const calls = []; let starts = 0, skipped = 0, finish;

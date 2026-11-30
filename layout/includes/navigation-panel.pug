@@ -11,6 +11,8 @@ if !theme.quick_navigation || theme.quick_navigation.enable !== false
     section.navigation-tools(aria-label=morii_t("阅读中控台"))
       .navigation-tool-actions
         button(type='button' data-control='theme-toggle' aria-pressed='false') #{morii_t("深色模式")}
+        if themeSchedule
+          button(type='button' data-theme-auto aria-pressed='false' hidden)= morii_t("跟随定时主题")
         if is_post()
           if !theme.article || theme.article.reading_settings !== false
             button(type='button' data-control='reading-font-smaller') A−

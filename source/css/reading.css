@@ -139,6 +139,9 @@
 .article-diagram summary,.enhancement-retry{color:var(--brand-color);font-size:13px;cursor:pointer}
 .article-diagram details{margin-top:12px}
 .morii-math[data-display=true]{display:block;overflow-x:auto;margin:24px 0}
+.math-copy-actions{margin:-12px 0 20px;text-align:end}
+.math-copy-actions textarea{display:block;width:100%;margin-top:8px;color:var(--ink);background:var(--surface);font:inherit}
+@media print{.math-copy-actions{display:none}}
 .article-series{margin:22px 0;padding:18px 22px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .article-series summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
 .article-series summary span,.article-series summary small{color:var(--muted);font-size:12px}

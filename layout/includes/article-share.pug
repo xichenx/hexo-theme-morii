@@ -7,6 +7,7 @@ dialog.article-share-dialog#article-share-dialog(aria-labelledby='article-share-
   textarea#article-share-content(rows='3' readonly spellcheck='false')
   .article-share-actions
     button.button.service-button#article-share-copy(type='button') #{morii_t("复制链接")}
+    button.button.service-button#article-share-section(type='button' hidden) #{morii_t("复制当前章节链接")}
     button.button.service-button#article-share-markdown(type='button') #{morii_t("复制 Markdown")}
     button.button.service-button#article-share-native(type='button' hidden) #{morii_t("系统分享 ↗")}
   p.article-share-status#article-share-status(role='status' aria-live='polite')

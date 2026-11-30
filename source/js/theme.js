@@ -19,10 +19,21 @@
   // Hidden dialogs, motion and the inactive music capsule do not block first paint.
   document.querySelectorAll('link[data-deferred-style]').forEach(link => { link.media = 'all'; });
   const themeButton = document.getElementById('theme-toggle');
+  const navigationThemeButton = document.querySelector('[data-control="theme-toggle"]');
+  const autoButtons = document.querySelectorAll('[data-theme-auto]');
+  const readPreference = () => {
+    try {
+      const stored = localStorage.getItem('morii-theme') || localStorage.getItem('mingzhi-theme');
+      return stored === 'dark' || stored === 'light' ? stored : null;
+    } catch { return null; }
+  };
+  let manualTheme = readPreference();
+  let themeClock;
   const syncThemeButton = () => {
     syncChrome();
     if (!themeButton) return;
     const dark = root.dataset.theme === 'dark';
+    navigationThemeButton?.setAttribute('aria-pressed', String(dark));
     themeButton.setAttribute('aria-pressed', String(dark));
     themeButton.setAttribute('aria-label', dark ? t("切换浅色模式") : t("切换深色模式"));
     themeButton.title = dark ? t("切换浅色模式") : t("切换深色模式");
@@ -47,8 +58,11 @@
   const reducedThemeMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let themeTransition;
   const applyTheme = next => {
+    clearTimeout(themeClock);
+    manualTheme = next;
     root.dataset.theme = next;
     syncThemeButton();
+    autoButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
     try { localStorage.setItem('morii-theme', next); } catch { /* Keep the in-memory preference. */ }
   };
   const finishTransition = () => {
@@ -83,14 +97,40 @@
   window.addEventListener('beforeprint', skipThemeTransition);
 
   const systemTheme = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
-  systemTheme?.addEventListener('change', event => {
-    let stored;
-    try { stored = localStorage.getItem('morii-theme') || localStorage.getItem('mingzhi-theme'); } catch { /* Follow the system. */ }
-    if (stored !== 'light' && stored !== 'dark') {
-      root.dataset.theme = event.matches ? 'dark' : 'light';
+  const scheduledTheme = window.MoriiScheduledTheme;
+  const syncPreference = () => {
+    clearTimeout(themeClock);
+    const next = manualTheme || scheduledTheme?.() || (systemTheme?.matches ? 'dark' : 'light');
+    if (root.dataset.theme !== next) {
+      root.dataset.theme = next;
       syncThemeButton();
     }
+    autoButtons.forEach(button => button.setAttribute('aria-pressed', String(!manualTheme)));
+    if (scheduledTheme && !manualTheme && !document.hidden) {
+      // Recheck on the local minute boundary, including after a clock change.
+      themeClock = setTimeout(syncPreference, 60000 - Date.now() % 60000);
+    }
+  };
+  systemTheme?.addEventListener('change', syncPreference);
+  window.addEventListener('storage', event => {
+    if (event.key !== null && !['morii-theme', 'mingzhi-theme'].includes(event.key)) return;
+    manualTheme = readPreference();
+    syncPreference();
   });
+  if (scheduledTheme) {
+    autoButtons.forEach(button => {
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        manualTheme = null;
+        try { localStorage.removeItem('mingzhi-theme'); localStorage.removeItem('morii-theme'); } catch { /* Use the in-memory preference. */ }
+        syncPreference();
+      });
+    });
+    document.addEventListener('visibilitychange', syncPreference);
+    window.addEventListener('pageshow', syncPreference);
+    window.addEventListener('pagehide', () => clearTimeout(themeClock));
+    syncPreference();
+  }
 
   const menu = document.querySelector('.site-nav');
   if (siteHeader) {
