@@ -19,7 +19,7 @@ test('Mermaid fences are detected by default and the renderer waits until the di
         async render(id, code) {
           const kind = code.trim().split(/\\s+/)[0];
           if (!['flowchart', 'sequenceDiagram'].includes(kind) || !code.trim().includes('\\n')) throw Error('lost original source');
-          return { svg: '<svg viewBox="0 0 1600 700"><title>' + kind + '</title></svg>' };
+          return { svg: '<svg viewBox="0 0 1600 700"><title>' + kind + '</title><style>.node{fill:#5568f6}</style><rect class="node" width="20" height="20"/></svg>' };
         }
       };`
     });
@@ -68,6 +68,20 @@ test('Mermaid fences are detected by default and the renderer waits until the di
   await dialog.getByRole('button', { name: '适应窗口' }).click();
   await expect(dialog.locator('output')).toHaveText('100%');
   await dialog.getByRole('button', { name: '放大（+）' }).click();
+  await expect(dialog.locator('output')).toHaveText('135%');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.getByRole('button', { name: '下载 SVG' }).click()
+  ]);
+  expect(download.suggestedFilename()).toBe('flowchart.svg');
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  const exported = Buffer.concat(chunks).toString('utf8');
+  expect(exported).toContain('xmlns="http://www.w3.org/2000/svg"');
+  expect(exported).toContain('viewBox="0 0 1600 700"');
+  expect(exported).toContain('width="1600" height="700"');
+  expect(exported).toContain('.node{fill:#5568f6}');
+  expect(exported).not.toContain('scale(1.35)');
   await expect(dialog.locator('output')).toHaveText('135%');
   await noOverflow(page);
   await page.keyboard.press('Escape');

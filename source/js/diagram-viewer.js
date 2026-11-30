@@ -1,6 +1,26 @@
 (() => {
   'use strict';
 
+  function downloadDiagram(svg, dialog) {
+    const copy = svg.cloneNode(true);
+    const bounds = svg.viewBox?.baseVal;
+    if (bounds?.width > 0 && bounds.height > 0) {
+      copy.setAttribute('width', String(bounds.width));
+      copy.setAttribute('height', String(bounds.height));
+      copy.style.removeProperty('max-width');
+    }
+    const name = svg.querySelector('title')?.textContent.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim().slice(0, 80);
+    const contents = new XMLSerializer().serializeToString(copy);
+    const url = URL.createObjectURL(new Blob([contents], { type: 'image/svg+xml;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${name || 'mermaid-diagram'}.svg`;
+    dialog.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
   window.MoriiDiagramViewer = (figure, image, trigger, t, onClose) => {
     const svg = image.querySelector('svg');
     if (!svg) return;
@@ -24,6 +44,7 @@
     toolbar.append(scale);
     const plus = button(t("放大（+）"), '+');
     const reset = button(t("适应窗口"));
+    const download = button(t("下载 SVG"));
     const close = button(t("关闭"));
     close.autofocus = true;
     const stage = document.createElement('div');
@@ -77,6 +98,7 @@
     plus.addEventListener('click', () => zoomBy(1.35));
     minus.addEventListener('click', () => zoomBy(1 / 1.35));
     reset.addEventListener('click', resetZoom);
+    download.addEventListener('click', () => downloadDiagram(svg, dialog));
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     stage.addEventListener('wheel', event => {
