@@ -84,7 +84,11 @@ function check(rows) {
 }
 
 async function main() {
-  const root = await buildDemo();
+  const defaultCover = process.argv.includes('--default-cover');
+  const root = defaultCover ? await buildDemo({
+    fixture: 'default-cover-audit',
+    themeOverrides: { images: { default_cover: '/icons/brand/morii-promo-wordmark.webp' } }
+  }) : await buildDemo();
   const rows = PAGES.map(page => inspect(root, page));
   const kib = bytes => `${Math.round(bytes / KIB)} KiB`;
   console.log('Page                         HTML   CSS / blocking   JS    images / eager   CSS/JS requests');

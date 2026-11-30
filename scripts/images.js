@@ -4,6 +4,11 @@ const { safeURL, localFile, prepare, lazyArticleImages, captionArticleImages } =
 let sharp;
 try { sharp = require('sharp'); } catch { /* Optional native dependency. */ }
 const prepared = new Map();
+const defaultCardCover = () => {
+  const value = hexo.theme.config.images?.default_cover;
+  const src = typeof value === 'string' ? safeURL(value.trim()) : '';
+  return /^(\/|https?:\/\/)/i.test(src) ? src : '';
+};
 hexo.extend.filter.register('before_generate', () => prepared.clear());
 hexo.extend.generator.register('morii-images', async locals => {
   const settings = hexo.theme.config.images || {};
@@ -13,7 +18,7 @@ hexo.extend.generator.register('morii-images', async locals => {
   const resources = [...list(locals.posts), ...list(locals.pages), ...Object.values(locals.data?.series || {})].filter(Boolean).flatMap(item => [item.cover, item.top_img]).filter(value => typeof value === 'string');
   const albums = hexo.extend.helper.get('morii_albums').call({}, locals.data?.album);
   const albumResources = albums.flatMap(album => [album.cover, ...album.photos.map(photo => photo.src)]).filter(Boolean);
-  const sources = [...new Set([...resources, ...albumResources])]; const processed = new Map(); let cursor = 0;
+  const sources = [...new Set([...resources, ...albumResources, defaultCardCover()].filter(Boolean))]; const processed = new Map(); let cursor = 0;
   const worker = async () => {
     while (cursor < sources.length) {
       const src = sources[cursor++], file = localFile(src, hexo);
@@ -42,7 +47,7 @@ hexo.extend.helper.register('morii_album_thumbnail', function (src, isPhoto) {
       : '(max-width: 580px) calc(100vw - 28px), calc((100vw - 70px) / 2)'
   };
 });
-hexo.extend.helper.register('morii_cover', function (src, owner = {}, role = 'card') {
+function coverImage(src, owner = {}, role = 'card') {
   const generated = prepared.get(src);
   const field = src === owner.top_img && owner.top_img !== owner.cover ? 'top_img' : 'cover';
   const width = Number(owner[`${field}_width`]), height = Number(owner[`${field}_height`]);
@@ -57,6 +62,13 @@ hexo.extend.helper.register('morii_cover', function (src, owner = {}, role = 'ca
     sizes: variants.length ? role === 'hero' ? '(min-width: 1440px) 1440px, 100vw' : '(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) calc((100vw - 64px) / 2), 560px' : undefined,
     color: /^#[\da-f]{6}$/i.test(owner.cover_color || '') ? owner.cover_color : generated?.color
   };
+}
+hexo.extend.helper.register('morii_cover', coverImage);
+hexo.extend.helper.register('morii_card_cover', function (post) {
+  if (post.cover === false) return null;
+  if (safeURL(post.cover)) return coverImage.call(this, post.cover, post);
+  const src = defaultCardCover();
+  return src ? coverImage.call(this, src) : null;
 });
 hexo.extend.helper.register('morii_article_images', page => {
   const html = page.content || '';

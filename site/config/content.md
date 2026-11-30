@@ -77,9 +77,22 @@ series:
 
 ## 响应式封面
 
+### 默认文章卡片封面
+
+在博客根目录的 `_config.morii.yml` 设置：
+
+```yaml
+images:
+  default_cover: /images/default-cover.webp
+```
+
+将示例图片放在博客的 `source/images/default-cover.webp`，也可以填完整的 HTTP(S) 图片地址。未指定 `cover` 的文章会在首页列表、精选区、卡片分类页和标签归档的文章卡片上使用默认图。单篇的 `cover` 优先，`cover: false` 则保留主题的星形占位。留空时按原有方式展示。
+
+默认图只用于列表卡片。只填文章自己的 `cover` 时，卡片与正文头图共用这张图。要给正文单独指定图片，可填写 `top_img`，也可用 `top_img: false` 隐藏正文头图。社交分享可单独填写 `share_image`。
+
 ### 本地图片
 
-主题默认使用可选依赖 `sharp`，为文章 `cover` / `top_img`、专题 `cover`、相册封面和相册照片生成 WebP 候选图。处理发生在 Hexo 构建时，浏览器通过 `srcset` 与 `sizes` 选择适合屏幕的版本。相册网格使用缩略图，打开大图时仍使用原图地址。
+主题默认使用可选依赖 `sharp`，为本地默认封面、文章 `cover` / `top_img`、专题 `cover`、相册封面和相册照片生成 WebP 候选图。处理发生在 Hexo 构建时，浏览器通过 `srcset` 与 `sizes` 选择适合屏幕的版本。相册网格使用缩略图，打开大图时仍使用原图地址。
 
 ```yaml
 images:

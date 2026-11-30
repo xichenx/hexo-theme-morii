@@ -115,6 +115,7 @@ test('the desktop Morii wordmark writes once and settles into the complete artwo
   await expect(wordmark).toHaveCSS('opacity', '1');
   await expect(lettering).toHaveCSS('mask-image', /morii-promo-ink/);
   await expect(promo.locator('[data-ink-end]')).toHaveCSS('animation-name', 'morii-ink-settle');
+  await expect(promo.locator('.theme-promo__ink path').nth(1)).toHaveCSS('animation-delay', '0.43s');
   await expect(promo).not.toHaveAttribute('data-writing', '');
   await expect(lettering).toHaveCSS('mask-image', 'none');
   await expect(page.locator('html')).not.toHaveAttribute('data-promo-ink');
@@ -163,10 +164,13 @@ test('mobile headline stays fixed while the wordmark writes with one mask', asyn
   const aurora = () => page.locator('.morii-atmosphere').evaluate(element => getComputedStyle(element, '::before').animationPlayState);
   await expect.poll(aurora).toBe('paused');
   await expect(promo.locator('[data-ink-end]')).toHaveCSS('animation-delay', '1.9584s');
+  await expect(promo.locator('.theme-promo__ink path').nth(1)).toHaveCSS('animation-delay', '0.3096s');
   await expect(promo).not.toHaveAttribute('data-writing');
   await expect.poll(aurora).toBe('running');
   await expect(lettering).toHaveCSS('mask-image', 'none');
   await expect(artwork).toHaveCSS('opacity', '1');
+  const dark = await page.locator('html').getAttribute('data-theme') === 'dark';
+  await expect(artwork.locator('#morii-promo-colors-touch stop').first()).toHaveCSS('stop-color', dark ? 'rgb(0, 163, 176)' : 'rgb(0, 132, 142)');
   if (sharp) {
     const preview = await promo.locator('h2').screenshot({ path: info.outputPath('color-wordmark.png') });
     const { data } = await sharp(preview).removeAlpha().raw().toBuffer({ resolveWithObject: true });

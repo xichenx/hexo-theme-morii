@@ -5,18 +5,22 @@
 }
 html[data-theme=dark] .theme-promo {
   background: #242740; color: #dedcff;
-  --promo-ink-10: #54d2ce; --promo-ink-31: #819fff; --promo-ink-49: #b795ff;
-  --promo-ink-68: #ff80b7; --promo-ink-87: #ffab6f;
 }
+html[data-theme=dark] #morii-promo-colors stop:nth-child(1) { stop-color: #54d2ce; }
+html[data-theme=dark] #morii-promo-colors stop:nth-child(2) { stop-color: #819fff; }
+html[data-theme=dark] #morii-promo-colors stop:nth-child(3) { stop-color: #b795ff; }
+html[data-theme=dark] #morii-promo-colors stop:nth-child(4) { stop-color: #ff80b7; }
+html[data-theme=dark] #morii-promo-colors stop:nth-child(5) { stop-color: #ffab6f; }
 .theme-promo__wordmark { display: grid; flex: 1; min-height: 164px; place-items: center; }
 .theme-promo h2 { position: relative; margin: 0; width: min(100%, 530px); text-align: center; }
 .theme-promo__art { display: block; width: 100%; height: auto; }
 @media (max-width: 800px), (hover: none), (pointer: coarse) {
   .theme-promo__lettering { fill: url("#morii-promo-colors-touch"); }
-  html[data-theme=dark] .theme-promo {
-    --promo-touch-teal: #00a3b0; --promo-touch-blue: #3b6fff; --promo-touch-violet: #9352ff;
-    --promo-touch-pink: #ff40a6; --promo-touch-orange: #ff6b1c;
-  }
+  html[data-theme=dark] #morii-promo-colors-touch stop:nth-child(1) { stop-color: #00a3b0; }
+  html[data-theme=dark] #morii-promo-colors-touch stop:nth-child(2) { stop-color: #3b6fff; }
+  html[data-theme=dark] #morii-promo-colors-touch stop:nth-child(3) { stop-color: #9352ff; }
+  html[data-theme=dark] #morii-promo-colors-touch stop:nth-child(4) { stop-color: #ff40a6; }
+  html[data-theme=dark] #morii-promo-colors-touch stop:nth-child(5) { stop-color: #ff6b1c; }
 }
 @media (min-width: 801px) {
   .hero:has(> .theme-promo) {
@@ -35,6 +39,15 @@ html[data-theme=dark] .theme-promo {
     }
     html[data-promo-ink] .theme-promo__ink path { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
     html[data-promo-ink] .theme-promo [data-ink-end] { opacity: 0; }
+    /* Stroke timing follows the path order in promo-ink.pug. */
+    .theme-promo__ink path:nth-of-type(1) { --ink-time: .46s; --ink-easing: ease-in; }
+    .theme-promo__ink path:nth-of-type(2) { --ink-time: .48s; --ink-delay: .43s; }
+    .theme-promo__ink path:nth-of-type(3) { --ink-time: .50s; --ink-delay: .88s; }
+    .theme-promo__ink path:nth-of-type(4) { --ink-time: .46s; --ink-delay: 1.36s; }
+    .theme-promo__ink path:nth-of-type(5) { --ink-time: .38s; --ink-delay: 1.79s; }
+    .theme-promo__ink path:nth-of-type(6) { --ink-time: .38s; --ink-delay: 2.14s; }
+    .theme-promo__ink path:nth-of-type(7) { --ink-time: .12s; --ink-delay: 2.50s; }
+    .theme-promo__ink path:nth-of-type(8) { --ink-time: .12s; --ink-delay: 2.60s; }
     .theme-promo[data-writing] .theme-promo__ink path {
       animation: morii-write calc(var(--ink-time) * var(--ink-duration-scale, 1)) var(--ink-easing, linear) calc(var(--ink-delay, 0s) * var(--ink-duration-scale, 1)) both;
     }

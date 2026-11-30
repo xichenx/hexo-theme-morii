@@ -518,6 +518,64 @@ test('optional enhancements and Waline produce configured assets and safe sharin
   dom.window.close(); about.window.close();
 });
 
+test('default card covers work under a deployment subdirectory and respect per-post covers', async () => {
+  const sample = (title, slug, cover = '') => `---\ntitle: ${title}\npermalink: posts/${slug}/\ndate: 2026-11-20 12:00:00\ncategories: [Cover fixture]\ntags: [Cover fixture]\n${cover}---\n\nSample article.`;
+  const output = await buildDemo({ root: '/theme/', sourceOverrides: {
+    '_posts/fallback-card.md': sample('Fallback card', 'fallback-card', 'cover_width: 111\ncover_height: 222\n'),
+    '_posts/explicit-card.md': sample('Explicit card', 'explicit-card', 'cover: https://example.org/explicit.webp\ntop_img: https://example.org/legacy.webp\n'),
+    '_posts/plain-card.md': sample('Plain card', 'plain-card', 'cover: false\ntop_img: https://example.org/legacy.webp\n'),
+    '_posts/legacy-cover.md': sample('Legacy cover', 'legacy-cover', 'top_img: https://example.org/legacy.webp\n'),
+    '_posts/shared-cover.md': sample('Shared cover', 'shared-cover', 'cover: https://example.org/shared.webp\n'),
+    '_posts/hidden-legacy.md': sample('Hidden legacy', 'hidden-legacy', 'cover: https://example.org/explicit.webp\ntop_img: false\n')
+  }, themeOverrides: {
+    home: { selected_posts: ['Fallback card', 'Explicit card', 'Plain card'] },
+    appearance: { layouts: { category: 'cards' } },
+    images: { default_cover: '/icons/brand/morii-promo-wordmark.webp' }
+  }, siteOverrides: {
+    index_generator: { per_page: 15 },
+    category_generator: { per_page: 15 },
+    tag_generator: { per_page: 15 }
+  } });
+  const defaultSrc = '/theme/icons/brand/morii-promo-wordmark.webp';
+  let nativeImages = false;
+  try { nativeImages = !!require('sharp'); } catch { /* Optional dependency. */ }
+  for (const [route, cardSelector] of [
+    ['index.html', '.post-card__media'], ['index.html', '.selected-card'],
+    ['categories/Cover-fixture/index.html', '.post-card__media'], ['tags/Cover-fixture/index.html', '.post-card__media']
+  ]) {
+    const dom = new JSDOM(fs.readFileSync(path.join(output, route), 'utf8'));
+    try {
+      const document = dom.window.document;
+      const card = slug => document.querySelector(`${cardSelector}[href="/theme/posts/${slug}/"]`);
+      const image = card('fallback-card').querySelector('img');
+      assert.equal(image.getAttribute('src'), defaultSrc);
+      assert.notEqual(image.width, 111, 'Fallback does not inherit dimensions from the post');
+      if (nativeImages) {
+        const srcset = image.getAttribute('srcset');
+        assert.match(srcset, /^\/theme\/images\/morii\/.+480w/);
+        for (const candidate of srcset.split(', ')) {
+          assert.ok(fs.existsSync(path.join(output, candidate.split(' ')[0].slice('/theme/'.length))));
+        }
+      }
+      assert.equal(card('explicit-card').querySelector('img').getAttribute('src'), 'https://example.org/explicit.webp');
+      assert.equal(card('plain-card').querySelector('img'), null);
+      assert.match(card('plain-card').textContent, /✦/);
+      if (route === 'index.html') assert.equal(image.loading || image.getAttribute('loading'), 'lazy');
+    } finally { dom.window.close(); }
+  }
+  for (const [slug, header] of [
+    ['fallback-card', null], ['hidden-legacy', null], ['shared-cover', 'https://example.org/shared.webp'],
+    ['plain-card', 'https://example.org/legacy.webp'], ['explicit-card', 'https://example.org/legacy.webp'],
+    ['legacy-cover', 'https://example.org/legacy.webp']
+  ]) {
+    const article = new JSDOM(fs.readFileSync(path.join(output, 'posts', slug, 'index.html'), 'utf8'));
+    const document = article.window.document;
+    assert.equal(document.querySelector('.article-cover')?.getAttribute('src') ?? null, header);
+    if (slug === 'fallback-card') assert.equal(document.querySelector('meta[property="og:image"]'), null);
+    article.window.close();
+  }
+});
+
 test('series pages, article order and responsive covers work in English under a deployment subdirectory', async () => {
   const original = name => fs.readFileSync(path.join(__dirname, '../demo/source/_posts', name + '.md'), 'utf8');
   const output = await buildDemo({ root: '/theme/', language: 'en', sourceOverrides: {

@@ -2,18 +2,18 @@
 svg.theme-promo__art(viewBox='0 0 800 400' width='800' height='400' aria-hidden='true' focusable='false')
   defs
     linearGradient#morii-promo-colors(gradientUnits='userSpaceOnUse' x1='0' y1='130' x2='800' y2='270')
-      stop(offset='10%' stop-color='#00848e' style='stop-color:var(--promo-ink-10, #00848e)')
-      stop(offset='31%' stop-color='#325bdc' style='stop-color:var(--promo-ink-31, #325bdc)')
-      stop(offset='49%' stop-color='#7744da' style='stop-color:var(--promo-ink-49, #7744da)')
-      stop(offset='68%' stop-color='#ce3686' style='stop-color:var(--promo-ink-68, #ce3686)')
-      stop(offset='87%' stop-color='#d9591b' style='stop-color:var(--promo-ink-87, #d9591b)')
+      stop(offset='10%' stop-color='#00848e')
+      stop(offset='31%' stop-color='#325bdc')
+      stop(offset='49%' stop-color='#7744da')
+      stop(offset='68%' stop-color='#ce3686')
+      stop(offset='87%' stop-color='#d9591b')
     //- Match the angle and color transitions of the original mobile wordmark.
     linearGradient#morii-promo-colors-touch(gradientUnits='userSpaceOnUse' x1='85' y1='0' x2='586' y2='291')
-      stop(offset='0%' stop-color='#00848e' style='stop-color:var(--promo-touch-teal, #00848e)')
-      stop(offset='27.6%' stop-color='#325bdc' style='stop-color:var(--promo-touch-blue, #325bdc)')
-      stop(offset='50.9%' stop-color='#7744da' style='stop-color:var(--promo-touch-violet, #7744da)')
-      stop(offset='75.9%' stop-color='#ce3686' style='stop-color:var(--promo-touch-pink, #ce3686)')
-      stop(offset='100%' stop-color='#d9591b' style='stop-color:var(--promo-touch-orange, #d9591b)')
+      stop(offset='0%' stop-color='#00848e')
+      stop(offset='27.6%' stop-color='#325bdc')
+      stop(offset='50.9%' stop-color='#7744da')
+      stop(offset='75.9%' stop-color='#ce3686')
+      stop(offset='100%' stop-color='#d9591b')
     if !theme.motion || theme.motion.enable !== false
       include promo-ink.pug
   //- All contours use artwork coordinates so the gradient is continuous across the letters and dots.
