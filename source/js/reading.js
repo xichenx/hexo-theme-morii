@@ -222,7 +222,9 @@
 
   const enhanceArticle = () => {
     headings = [...article.querySelectorAll('h1, h2, h3, h4, h5, h6')];
-    const baseLevel = Math.min(...headings.map(heading => Number(heading.tagName.slice(1))));
+    const levels = headings.map(heading => Number(heading.tagName.slice(1)));
+    const baseLevel = Math.min(...levels);
+    const numbers = window.MoriiTocNumbers?.(levels);
     headings.forEach((heading, index) => {
       if (heading.id) return;
       let id = `article-section-${index + 1}`;
@@ -231,13 +233,14 @@
     });
     tocContainers.forEach(toc => {
       if (!headings.length) { toc.textContent = t("这篇文章暂无目录"); return; }
-      toc.replaceChildren(...headings.map(heading => {
+      toc.replaceChildren(...headings.map((heading, index) => {
         const link = document.createElement('a');
         link.href = `#${encodeURIComponent(heading.id)}`;
         const label = heading.cloneNode(true);
         label.querySelectorAll('.headerlink').forEach(anchor => anchor.remove());
         link.textContent = label.textContent;
-        const depth = Number(heading.tagName.slice(1)) - baseLevel;
+        if (numbers) link.dataset.tocNumber = numbers[index];
+        const depth = levels[index] - baseLevel;
         if (depth > 0) link.className = depth > 1 ? 'toc-sub toc-deep' : 'toc-sub';
         return link;
       }));

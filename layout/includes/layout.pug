@@ -257,6 +257,8 @@ html(lang=morii_locale() style=morii_accent() data-home-chrome=homeChrome ? '' :
     if page.path && page.path.startsWith('air-conditioner/')
       script(src=morii_asset('/js/air-conditioner.js') defer)
     if is_post()
+      if tocOptions.numbered
+        script(src=morii_asset('/js/toc-numbering.js') defer)
       script(src=morii_asset('/js/reading.js') defer)
       if !page.password && (!theme.article || !theme.article.resume || theme.article.resume.enable !== false)
         script(src=morii_asset('/js/reading-resume.js') defer)

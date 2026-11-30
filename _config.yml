@@ -115,6 +115,7 @@ article:
     reading_time: true
   toc:
     enable: true
+    number: false # 按正文标题层级显示 1、1.1、2 等章节编号
     scroll_percent: true
     style_simple: false # 开启后文章侧栏仅显示目录
   reward:

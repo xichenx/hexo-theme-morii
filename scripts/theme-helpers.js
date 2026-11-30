@@ -3,6 +3,7 @@
 const { forPage } = require('../scripts/lib/i18n.cjs');
 const { navigationTarget, heroTarget } = require('../scripts/lib/navigation-url.cjs');
 const { tocObj, unescapeHTML, stripHTML } = require('hexo-util');
+const numberHeadings = require('../source/js/toc-numbering.js');
 
 hexo.extend.helper.register('morii_page_title', function (page) {
   const t = (...args) => forPage(hexo, this).t(...args);
@@ -85,9 +86,11 @@ hexo.extend.helper.register('morii_accent', () => {
   return `${valid(accent) ? `--brand-color:${accent};` : ''}${valid(dark) ? `--brand-color-dark:${dark};` : ''}`;
 });
 
-hexo.extend.helper.register('morii_toc', content => tocObj(content || '', { min_depth: 1, max_depth: 6 })
-  .filter(item => item.id)
-  .map(item => ({ ...item, text: unescapeHTML(item.text) })));
+hexo.extend.helper.register('morii_toc', (content, numbered) => {
+  const headings = tocObj(content || '', { min_depth: 1, max_depth: 6 }).filter(item => item.id);
+  const numbers = numbered ? numberHeadings(headings.map(item => item.level)) : [];
+  return headings.map((item, index) => ({ ...item, text: unescapeHTML(item.text), number: numbers[index] }));
+});
 
 hexo.extend.helper.register('morii_toc_options', page => {
   const config = hexo.theme.config.article?.toc || {};
@@ -96,6 +99,7 @@ hexo.extend.helper.register('morii_toc_options', page => {
   return {
     enabled,
     simple: enabled && simple,
+    numbered: enabled && (typeof page.toc_number === 'boolean' ? page.toc_number : config.number === true),
     scrollPercent: typeof page.toc_scroll_percent === 'boolean' ? page.toc_scroll_percent : config.scroll_percent !== false
   };
 });

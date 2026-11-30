@@ -49,3 +49,22 @@ test('article settings can hide the whole outline or just its percentage', async
   await expect.poll(() => page.evaluate(() => location.hash)).toBe(href);
   if (mobile) await expect(toc).toBeHidden();
 });
+
+test('the outline keeps hierarchical numbers when filtering and navigating', async ({ page, viewport }) => {
+  await ready(page, 'posts/layout-stress/');
+  const mobile = viewport.width <= 960;
+  if (mobile) await page.locator('[data-reading-toc]').click();
+  const outline = page.locator(mobile ? '#reading-toc-dialog' : '.toc-card');
+  const links = outline.locator('.toc-content a');
+  await expect(links.nth(0)).toHaveAttribute('data-toc-number', '1');
+  await expect(links.nth(1)).toHaveAttribute('data-toc-number', '1.1');
+  await expect(links.nth(2)).toHaveAttribute('data-toc-number', '1.2');
+  await expect(links.nth(3)).toHaveAttribute('data-toc-number', '2');
+  await outline.getByRole('searchbox').fill('调试参考');
+  const match = links.filter({ hasText: '调试参考' });
+  await expect(links.filter({ visible: true })).toHaveCount(1);
+  await expect(match).toHaveAttribute('data-toc-number', '1.2');
+  const hash = await match.getAttribute('href');
+  await match.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe(hash);
+});

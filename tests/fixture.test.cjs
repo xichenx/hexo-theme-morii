@@ -518,6 +518,29 @@ test('optional enhancements and Waline produce configured assets and safe sharin
   dom.window.close(); about.window.close();
 });
 
+test('numbered outlines are generated in HTML and honor per-post overrides', async () => {
+  const article = (id, options = '') => `---\ntitle: ${id}\npermalink: posts/${id}/\ndate: 2026-01-15\n${options}---\n\n## First\n\n#### Example\n\n### Notes\n\n#### Details\n\n## Second\n`;
+  const output = await buildDemo({ themeOverrides: { article: { toc: { number: true } } }, sourceOverrides: {
+    '_posts/numbered.md': article('numbered'),
+    '_posts/plain-outline.md': article('plain-outline', 'toc_number: false\n'),
+    '_posts/hidden-outline.md': article('hidden-outline', 'toc: false\ntoc_number: true\n')
+  } });
+  for (const [post, enabled] of [['numbered', true], ['plain-outline', false], ['hidden-outline', false]]) {
+    const dom = new JSDOM(fs.readFileSync(path.join(output, 'posts', post, 'index.html'), 'utf8'));
+    try {
+      const document = dom.window.document;
+      const outlines = [...document.querySelectorAll('.toc-content')];
+      assert.equal(outlines.length, post === 'hidden-outline' ? 0 : 3);
+      for (const outline of outlines) {
+        const links = [...outline.querySelectorAll('a')];
+        assert.deepEqual(links.map(link => link.dataset.tocNumber), enabled ? ['1', '1.1', '1.2', '1.2.1', '2'] : Array(5).fill(undefined));
+        assert.deepEqual(links.map(link => link.getAttribute('href')), ['#First', '#Example', '#Notes', '#Details', '#Second']);
+      }
+      assert.equal(Boolean(document.querySelector('script[src*="/js/toc-numbering."]')), enabled);
+    } finally { dom.window.close(); }
+  }
+});
+
 test('default card covers work under a deployment subdirectory and respect per-post covers', async () => {
   const sample = (title, slug, cover = '') => `---\ntitle: ${title}\npermalink: posts/${slug}/\ndate: 2026-11-20 12:00:00\ncategories: [Cover fixture]\ntags: [Cover fixture]\n${cover}---\n\nSample article.`;
   const output = await buildDemo({ root: '/theme/', sourceOverrides: {
