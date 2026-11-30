@@ -168,6 +168,37 @@ test('search, navigation and mobile TOC dialogs stay inside the viewport', async
   }
 });
 
+test('quick navigation skips extra outlines on click, tap and keyboard focus', async ({ page, hasTouch, browserName }) => {
+  await ready(page);
+  const opener = page.locator('#navigation-open');
+  const dialog = page.locator('#navigation-dialog');
+  const close = dialog.locator('#navigation-close');
+  const card = dialog.locator('.navigation-card').first();
+  if (hasTouch) await opener.tap();
+  else await opener.click();
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS('outline-style', 'none');
+  const border = await card.evaluate(link => getComputedStyle(link).borderTopColor);
+  await card.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }));
+  if (hasTouch) await card.tap();
+  else await card.click();
+  await expect(card).toHaveCSS('border-top-color', border);
+  await expect(card).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS('outline-style', 'none');
+  const themeToggle = dialog.locator('[data-control="theme-toggle"]');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(themeToggle).toBeFocused();
+  await expect(themeToggle).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await expect(opener).toHaveCSS('outline-style', 'solid');
+});
+
 test('long post section search filters titles and jumps to the selected heading', async ({ page, viewport }) => {
   await ready(page, 'posts/welcome/');
   await expect(page.locator('[data-toc-filter]:not([hidden])')).toHaveCount(0);
