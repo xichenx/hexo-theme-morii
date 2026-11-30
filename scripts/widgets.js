@@ -9,6 +9,24 @@ const stamp = value => {
 };
 const bounded = (value, fallback, max) => Number.isFinite(Number(value)) && Number(value) > 0 ? Math.min(max, Math.floor(Number(value))) || fallback : fallback;
 
+let recentPosts;
+hexo.extend.filter.register('before_generate', () => { recentPosts = undefined; });
+hexo.extend.helper.register('morii_recent_posts', () => {
+  if (recentPosts) return recentPosts;
+  const options = hexo.theme.config.sidebar?.recent_posts || {};
+  const byUpdated = options.sort !== 'date';
+  const limit = bounded(options.limit, 4, 10);
+  const posts = options.enable === false ? [] : list(hexo.locals.get('posts'));
+  const items = posts.flatMap(post => {
+    if (!post?.path || post.published === false) return [];
+    const updated = byUpdated ? stamp(post.updated) : NaN;
+    const time = Number.isFinite(updated) ? updated : stamp(post.date);
+    return Number.isFinite(time) ? [{ post, time }] : [];
+  }).sort((a, b) => b.time - a.time).slice(0, limit);
+  recentPosts = { byUpdated, items };
+  return recentPosts;
+});
+
 hexo.extend.helper.register('morii_popular_tags', tags => {
   const limit = bounded(hexo.theme.config.sidebar?.tags?.limit, 12, 40);
   return list(tags).filter(tag => tag?.path && tag.posts?.length > 0)

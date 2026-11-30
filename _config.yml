@@ -172,6 +172,10 @@ sidebar:
     enable: false
     title: ''
     content: ''
+  recent_posts:
+    enable: true
+    sort: updated # updated 按更新时间，date 按发布时间
+    limit: 4
   tags:
     enable: true
     limit: 12

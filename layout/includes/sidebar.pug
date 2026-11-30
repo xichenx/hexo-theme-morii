@@ -21,16 +21,17 @@ aside.sidebar(aria-label=morii_t("站点信息"))
         a(href=url_for('/essay/')) #[span #{morii_t("即刻短文")}] #[b →]
       if !theme.reading_list || theme.reading_list.enable !== false
         a(href=url_for('/reading-list/')) #[span #{morii_t("稍后阅读")}] #[b →]
-  if site.posts.length
+  - var recentPosts = morii_recent_posts()
+  if recentPosts.items.length
     section.side-card
       .side-card__heading
-        h2 #{morii_t("最近更新")}
+        h2= morii_t(recentPosts.byUpdated ? "最近更新" : "最近发布")
         span ◌
       ul.recent-list
-        each item in site.posts.sort('updated', -1).limit(4).toArray()
+        each item in recentPosts.items
           li
-            a(href=url_for(item.path))= item.title
-            small= date(item.updated || item.date, 'YYYY.MM.DD')
+            a(href=url_for(item.post.path))= item.post.title
+            time(datetime=date(item.time, 'YYYY-MM-DD'))= date(item.time, 'YYYY.MM.DD')
   if site.categories.length
     section.side-card
       .side-card__heading

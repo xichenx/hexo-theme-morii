@@ -518,6 +518,39 @@ test('optional enhancements and Waline produce configured assets and safe sharin
   dom.window.close(); about.window.close();
 });
 
+test('the recent posts sidebar supports publish order, display limit, and hiding', async () => {
+  const posts = {
+    '_posts/maintained-sidebar.md': '---\ntitle: Maintained sidebar example\npermalink: posts/maintained-sidebar/\ndate: 2026-10-01 12:00:00\nupdated: 2026-11-28 12:00:00\n---\n\nExample.',
+    '_posts/new-sidebar.md': '---\ntitle: New sidebar example\npermalink: posts/new-sidebar/\ndate: 2026-11-27 12:00:00\n---\n\nExample.'
+  };
+  for (const [recent_posts, heading, first, date, count] of [
+    [{}, '最近更新', 'maintained-sidebar', '2026-11-28', 4],
+    [{ sort: 'date', limit: 1 }, '最近发布', 'new-sidebar', '2026-11-27', 1],
+    [{ enable: false }, null, null, null, 0]
+  ]) {
+    const output = await buildDemo({
+      root: '/theme/', sourceOverrides: posts,
+      siteOverrides: { updated_option: 'empty' }, themeOverrides: { sidebar: { recent_posts } }
+    });
+    const dom = new JSDOM(fs.readFileSync(path.join(output, 'index.html'), 'utf8'));
+    try {
+      const document = dom.window.document;
+      const list = document.querySelector('.sidebar .recent-list');
+      assert.equal(Boolean(list), Boolean(heading));
+      if (!list) continue;
+      assert.equal(list.closest('section').querySelector('h2').textContent, heading);
+      assert.equal(list.children.length, count);
+      assert.equal(list.querySelector('a').getAttribute('href'), `/theme/posts/${first}/`);
+      assert.equal(list.querySelector('time').dateTime, date);
+      assert.equal(list.querySelector('time').textContent, date.replaceAll('-', '.'));
+      if (recent_posts.sort === undefined) {
+        assert.equal(list.children[1].querySelector('a').getAttribute('href'), '/theme/posts/new-sidebar/');
+        assert.equal(list.children[1].querySelector('time').dateTime, '2026-11-27');
+      }
+    } finally { dom.window.close(); }
+  }
+});
+
 test('numbered outlines are generated in HTML and honor per-post overrides', async () => {
   const article = (id, options = '') => `---\ntitle: ${id}\npermalink: posts/${id}/\ndate: 2026-01-15\n${options}---\n\n## First\n\n#### Example\n\n### Notes\n\n#### Details\n\n## Second\n`;
   const output = await buildDemo({ themeOverrides: { article: { toc: { number: true } } }, sourceOverrides: {

@@ -2,7 +2,7 @@
 
 以下主题配置都位于博客根目录的 `_config.morii.yml`。沿用[首次配置](/guide/first-config)的读者，可以在准备好自己的资料后逐项开启。
 
-## 1. 侧栏公告、标签和统计
+## 1. 侧栏公告、最近文章、标签和统计
 
 ```yaml
 sidebar:
@@ -10,6 +10,10 @@ sidebar:
     enable: true
     title: 小站公告
     content: 欢迎来坐坐，最近正在整理学习笔记。
+  recent_posts:
+    enable: true
+    sort: updated
+    limit: 4
   tags:
     enable: true
     limit: 12
@@ -22,9 +26,14 @@ sidebar:
 | `sidebar.announcement.enable` | `false` | 是否显示公告；还需要非空 `content` |
 | `sidebar.announcement.title` | 空 | 留空时使用内置公告标题 |
 | `sidebar.announcement.content` | 空 | 请换成自己的文字，按普通文本显示 |
+| `sidebar.recent_posts.enable` | `true` | 显示最近文章卡片 |
+| `sidebar.recent_posts.sort` | `updated` | 按更新时间排序。用 `date` 改按发布时间排序，标题也会切换为「最近发布」 |
+| `sidebar.recent_posts.limit` | `4` | 最多展示的文章数，范围 1–10 |
 | `sidebar.tags.enable` | `true` | 显示标签漫游，需要文章有标签 |
 | `sidebar.tags.limit` | `12` | 最多展示的标签数，范围 1–40 |
 | `sidebar.stats.enable` | `true` | 显示文章数、公开内容字数、最早文章日期 |
+
+两种最近文章排序都从新到旧，日期与排序依据一致。文章缺少有效的更新时间时，使用发布时间。
 
 “小站档案”是静态内容统计，**不是访问量统计**。作者卡片姓名和简介分别来自 Hexo `_config.yml` 的 `author` 和 `description`。当前没有一个开关能关闭整个侧栏；上面的开关只控制对应模块。
 

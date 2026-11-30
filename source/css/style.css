@@ -468,7 +468,7 @@ html[data-theme=dark] .feature-card{background:var(--surface)}
   font-weight:700;
   line-height:1.4
 }
-.recent-list small{
+.recent-list time{
   font-size:11px;
   color:var(--muted)
 }

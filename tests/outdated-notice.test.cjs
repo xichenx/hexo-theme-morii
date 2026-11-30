@@ -8,7 +8,7 @@ test('outdated notices use valid overrides and preserve the default and disabled
   const helpers = {};
   const outdated = { enable: true, days: 90, position: 'bottom' };
   vm.runInNewContext(fs.readFileSync(require.resolve('../scripts/widgets.js'), 'utf8'), {
-    require, hexo: { theme: { config: { article: { outdated } } }, extend: { helper: { register(name, fn) { helpers[name] = fn; } } } }
+    require, hexo: { theme: { config: { article: { outdated } } }, extend: { filter: { register() {} }, helper: { register(name, fn) { helpers[name] = fn; } } } }
   });
   const post = { date: '2020-01-01T00:00:00Z', updated: '2020-02-01T00:00:00Z' };
   const now = Date.parse('2020-03-02T00:00:00Z');
