@@ -1,6 +1,6 @@
 # 更新 Morii 主题
 
-升级到 **v1.1.3** 后，可以检查手机首页的状态栏与导航、Morii 字标书写和音乐馆播放。使用 QQ 音乐歌单时，可设 `music.meting.qq_audio: true` 以启用 QQ 音乐匿名播放并保留原歌单、封面和歌词。[本次版本说明](https://github.com/xichenx/hexo-theme-morii/blob/main/CHANGELOG.md#113) · [音乐馆配置](/features/media)
+本指南的目标版本为 **v1.1.4**。升级后可以验证电影院播放、Mermaid 图表预览和新版目录。[v1.1.4 更新日志](https://github.com/xichenx/hexo-theme-morii/blob/v1.1.4/CHANGELOG.md#114)
 
 从较旧版本升级时，也可参考 [v1.1.0 升级指南](/guide/upgrade-1-1)中的首页和阅读设置检查清单。
 
@@ -31,7 +31,7 @@ source/images/
 在博客根目录运行：
 
 ```bash
-npm install hexo-theme-morii@latest
+npm install hexo-theme-morii@1.1.4
 npm list hexo-theme-morii
 ```
 
@@ -44,7 +44,12 @@ git -C themes/morii status --short --branch
 git -C themes/morii pull --ff-only
 ```
 
-如果主题检出的是发布标签，按目标版本的升级指南切换标签。如果有主题源码改动，先备份或提交，再更新。可以用配置表达的站点设置，放在博客根目录的 `_config.morii.yml` 中。
+如果主题检出的是发布标签，可以用下面的命令升级到 v1.1.4。有主题源码改动时，先备份或提交，再更新。站点设置可以统一放在博客根目录的 `_config.morii.yml` 中。
+
+```bash
+git -C themes/morii fetch --tags
+git -C themes/morii switch --detach v1.1.4
+```
 
 ## 4. 重新生成并检查
 
@@ -54,7 +59,13 @@ hexo generate
 hexo server
 ```
 
-检查首页、文章、你已经启用的相册或音乐等页面。如果本地正常、线上仍是旧版，还需要按你的博客托管方式重新发布；更新本地 npm 包不会自动更新网站。
+检查首页、文章和你已启用的功能。搜索弹窗打开时，结果列表可以独立滚动，关闭后可以从原位置继续浏览。已使用相关功能的站点可以再检查以下项目：
+
+- **文章**。打开一篇含 Mermaid 图表的文章，检查图表预览和 SVG 下载。可用 `article.toc.number: true` 开启目录编号，或在分享面板复制当前章节链接。[文章配置](/config/article) · [图表配置](/config/iteration)
+- **首页和侧栏**。现有文章仍使用 `cover` 和 `top_img`。如需为无封面卡片补图，配置 `images.default_cover`。侧栏最近文章默认按更新时间显示 4 篇，可通过 `sidebar.recent_posts` 调整。[封面配置](/config/content) · [侧栏配置](/config/widgets)
+- **电影院**。检查片单、已有分集和播放器重试入口。使用 B 站片源时，检查点击后才加载播放器，以及原平台链接可用。[电影院配置](/features/media)
+
+本地生成并验证后，按博客的托管方式重新部署。
 
 ## 新版默认配置迁移
 
