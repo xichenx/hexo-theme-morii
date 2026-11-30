@@ -118,8 +118,8 @@ article:
     text: ''
     methods: [] # 每项填写 label，以及 qr 或 url
   enhancements:
-    # 默认不下载渲染库；单篇文章也可用 mermaid: true / math: true 开启。
-    mermaid: false
+    # null 自动识别图表，false 关闭；单篇文章可用 mermaid: true / false 覆盖。
+    mermaid: null
     math: false
     mermaid_url: ''
     math_url: ''

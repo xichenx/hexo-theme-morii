@@ -7,20 +7,10 @@ const safe = (value, fallback) => {
   if (/^\/(?!\/)/.test(value)) return value;
   try { return new URL(value).protocol === 'https:' ? value : fallback; } catch { return fallback; }
 };
-hexo.extend.helper.register('morii_enhancements', page => {
-  const config = hexo.theme.config.article?.enhancements || {};
-  return {
-    mermaid: page.mermaid === true || (page.mermaid !== false && config.mermaid === true),
-    math: page.math === true || (page.math !== false && config.math === true),
-    mermaidURL: safe(config.mermaid_url, 'https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.esm.min.mjs'),
-    mathURL: safe(config.math_url, 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js'),
-    mathCSS: safe(config.math_css, 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css')
-  };
-});
-hexo.extend.helper.register('morii_enhancement_connections', (page, resources) => {
-  if (page.password || !page.content || (!resources.mermaid && !resources.math)) return [];
+function enhancementContent(page) {
   let mermaid = false;
   let math = false;
+  if (page.password || !/mermaid|morii-diagram-source|morii-math/.test(page.content || '')) return { mermaid, math };
   let inertDepth = 0;
   const inert = tag => tag === 'template' || tag === 'noscript';
   const parser = new Parser({
@@ -38,6 +28,24 @@ hexo.extend.helper.register('morii_enhancement_connections', (page, resources) =
     }
   });
   parser.end(page.content);
+  return { mermaid, math };
+}
+
+hexo.extend.helper.register('morii_enhancements', page => {
+  const config = hexo.theme.config.article?.enhancements || {};
+  const content = enhancementContent(page);
+  return {
+    content,
+    mermaid: page.mermaid === true || (page.mermaid !== false && config.mermaid !== false && Boolean(config.mermaid === true || content.mermaid || page.password)),
+    math: page.math === true || (page.math !== false && config.math === true),
+    mermaidURL: safe(config.mermaid_url, 'https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.esm.min.mjs'),
+    mathURL: safe(config.math_url, 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js'),
+    mathCSS: safe(config.math_css, 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css')
+  };
+});
+hexo.extend.helper.register('morii_enhancement_connections', (page, resources) => {
+  if (page.password || (!resources.mermaid && !resources.math)) return [];
+  const { mermaid, math } = resources.content || enhancementContent(page);
 
   const origins = new Map();
   const siteOrigin = URL.canParse(hexo.config.url) ? new URL(hexo.config.url).origin : '';
@@ -56,7 +64,18 @@ hexo.extend.helper.register('morii_enhancement_connections', (page, resources) =
   }
   return [...origins].map(([origin, anonymous]) => ({ origin, anonymous }));
 });
-hexo.extend.tag.register('mermaid', (args, content) => `<pre class="morii-diagram-source">${escapeHTML(content)}</pre>`, { ends: true });
+const diagramSource = content => `<pre class="morii-diagram-source">${escapeHTML(content)}</pre>`;
+hexo.extend.tag.register('mermaid', (args, content) => diagramSource(content), { ends: true });
+
+// Hexo's highlighter can relabel unknown fenced languages as plaintext.
+const highlighterName = hexo.config?.syntax_highlighter;
+const highlighter = hexo.extend.highlight?.query(highlighterName);
+if (highlighter) {
+  hexo.extend.highlight.register(highlighterName, function (code, options) {
+    if (options?.lang?.toLowerCase() === 'mermaid') return diagramSource(code);
+    return highlighter.call(this, code, options);
+  });
+}
 hexo.extend.tag.register('math', (args, content) => `<span class="morii-math" data-display="${args.includes('inline') ? 'false' : 'true'}">${escapeHTML(content.trim())}</span>`, { ends: true });
 hexo.extend.tag.register('note', (args, content) => {
   const [tone, ...title] = args;

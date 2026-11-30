@@ -124,7 +124,18 @@ console.log(theme);
 
 ### Mermaid 图表
 
-在文章 Front Matter 中添加 `mermaid: true`，正文写：
+默认在文章正文中识别 Markdown 的 `mermaid` 代码块。流程图可以这样写：
+
+````markdown
+```mermaid
+flowchart TD
+  A[开始] --> B{检查通过？}
+  B -->|是| C[发布]
+  B -->|否| D[返回修改]
+```
+````
+
+同样可以用 `sequenceDiagram` 写时序图、`gantt` 写甘特图、`classDiagram` 写类图，或用 `stateDiagram-v2` 写状态图。也支持原有 Hexo 标签：
 
 ```text
 {% mermaid %}
@@ -133,7 +144,7 @@ graph TD
 {% endmermaid %}
 ```
 
-也支持渲染器输出的 `language-mermaid` 代码块或 `figure.highlight.mermaid`。成功后可以展开查看源码，失败时保留原始内容并提供重试。Mermaid 按严格模式初始化。
+图表滚动到视口附近时才下载渲染库。成功后可以展开查看源码，失败时保留原始内容并提供重试。Mermaid 按严格模式初始化。
 
 ### 数学公式
 
@@ -152,14 +163,14 @@ E = mc^2
 ```yaml
 article:
   enhancements:
-    mermaid: false
+    mermaid: null   # 自动识别；false 全站关闭
     math: false
     mermaid_url: '' # Mermaid ESM 入口，保留依赖文件的相对目录
     math_url: ''    # KaTeX 浏览器脚本
     math_css: ''    # KaTeX CSS，保留字体文件的相对目录
 ```
 
-全站配置为 `true` 时，单篇文章仍可用 `mermaid: false`、`math: false` 关闭。
+单篇文章可用 `mermaid: false`、`math: false` 关闭。已有站点显式配置过 `mermaid: false` 时，可以改为 `null` 开启自动识别，或只给需要的文章设置 `mermaid: true`。
 
 只有正文实际包含对应内容时，公开文章才会为第三方渲染资源添加预连接。同源资源无需额外连接。加密文章仍在解锁后按需加载，并发的公式渲染会共用同一次 KaTeX 加载。
 

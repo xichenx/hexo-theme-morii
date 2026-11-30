@@ -3,7 +3,7 @@ doctype html
 - var visualEffects = morii_effects()
 - var gameHall = page.path === 'game/' || page.path === 'game/index.html'
 - var wallpaperStyle = page.type === 'music' ? '' : morii_wallpaper()
-- var articleEnhancements = morii_enhancements(page)
+- var articleEnhancements = is_post() ? morii_enhancements(page) : {}
 - var tocOptions = morii_toc_options(page)
 - var articleCover = is_post() && page.top_img !== false && (page.top_img || page.cover)
 - var immersiveChrome = page.type === 'music' || articleCover

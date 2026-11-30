@@ -16,10 +16,20 @@
     button.addEventListener('click', () => { button.remove(); retry(); }); element.after(button);
   };
   let mermaid;
+  let diagramTheme;
   let diagramSerial = 0;
   let diagramPending = false;
   let redraw = false;
   const diagrams = [];
+  const observedDiagrams = new WeakMap();
+  const visibility = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observedDiagrams.get(entry.target).ready = true;
+      visibility.unobserve(entry.target);
+    }
+    renderDiagrams();
+  }, { rootMargin: '240px 0px' }) : null;
   const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default';
   const renderDiagrams = async () => {
     if (diagramPending) { redraw = true; return; }
@@ -27,15 +37,28 @@
       if (node.dataset.diagramQueued) continue;
       node.dataset.diagramQueued = 'true';
       const root = node.closest('.code-shell') || node.closest('figure.highlight') || (node.matches('code') ? node.parentElement : node);
-      diagrams.push({ root, code: node.textContent, theme: null });
+      let source = node;
+      if (node.querySelector('br')) {
+        source = node.cloneNode(true);
+        source.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+      }
+      const item = { root, code: source.textContent, theme: null, ready: !visibility };
+      diagrams.push(item);
+      if (visibility) {
+        observedDiagrams.set(root, item);
+        visibility.observe(root);
+      }
     }
-    const active = diagrams.filter(item => item.root.isConnected && item.theme !== theme());
+    const selectedTheme = theme();
+    const active = diagrams.filter(item => item.ready && item.root.isConnected && item.theme !== selectedTheme);
     if (!active.length) return;
     diagramPending = true;
-    const selectedTheme = theme();
     try {
       mermaid = window.mermaid || mermaid || (await import(script.dataset.mermaid)).default;
-      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: selectedTheme });
+      if (diagramTheme !== selectedTheme) {
+        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: selectedTheme });
+        diagramTheme = selectedTheme;
+      }
       for (const item of active) {
         try {
           const { svg } = await mermaid.render(`morii-diagram-${++diagramSerial}`, item.code);
@@ -91,7 +114,11 @@
     const observer = new MutationObserver(() => renderDiagrams());
     const observe = () => observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     observe();
-    window.addEventListener('pagehide', () => observer.disconnect());
-    window.addEventListener('pageshow', () => { observe(); renderDiagrams(); });
+    window.addEventListener('pagehide', () => { observer.disconnect(); visibility?.disconnect(); });
+    window.addEventListener('pageshow', () => {
+      observe();
+      if (visibility) diagrams.filter(item => !item.ready && item.root.isConnected).forEach(item => visibility.observe(item.root));
+      renderDiagrams();
+    });
   }
 })();

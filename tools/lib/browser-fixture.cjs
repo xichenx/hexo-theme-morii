@@ -36,6 +36,9 @@ const options = {
   },
   // Keep archive fixtures away from month boundaries across host time zones.
   sourceOverrides: {
+    '_posts/diagrams.md': '---\ntitle: Mermaid 图表示例\ndate: 2020-01-15 12:00:00\npermalink: posts/diagrams/\n---\n\n## 图表之前\n\n' +
+      ('流程图在正文下方，用于确认滚动加载。'.repeat(20) + '\n\n').repeat(20) +
+      '\x60\x60\x60mermaid\nflowchart TD\n  A[开始] --> B[结束]\n\x60\x60\x60\n\n{% mermaid %}\nsequenceDiagram\n  Alice->>Bob: Hello\n{% endmermaid %}\n',
     '_data/cinema.yml': readFileSync(join(__dirname, '../../demo/source/_data/cinema.yml'), 'utf8') + '\n' + yaml.dump([
       { id: 'my-three-body', title: '我的三体', type: 'anime',
         episodes: [
