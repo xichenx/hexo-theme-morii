@@ -2,7 +2,7 @@
 
 本指南的目标版本为 **v1.1.4**。升级后可以验证电影院播放、Mermaid 图表预览和新版目录。[v1.1.4 更新日志](https://github.com/xichenx/hexo-theme-morii/blob/v1.1.4/CHANGELOG.md#114)
 
-从较旧版本升级时，也可参考 [v1.1.0 升级指南](/guide/upgrade-1-1)中的首页和阅读设置检查清单。
+从较旧版本升级时，也可参考 [Morii 1.1 系列升级指南](/guide/upgrade-1-1)中的首页和阅读设置检查清单。
 
 在博客根目录确认主题安装位置。如果存在 `themes/morii/`，Hexo 优先使用该目录。如果只有 `node_modules/hexo-theme-morii/`，就按 npm 安装方式更新。
 
@@ -31,9 +31,11 @@ source/images/
 在博客根目录运行：
 
 ```bash
-npm install hexo-theme-morii@1.1.4
+npm install --save-exact hexo-theme-morii@latest
 npm list hexo-theme-morii
 ```
+
+此命令安装 npm 上的最新正式版，并将实际版本号写入依赖。需要固定到 v1.1.4 时，可将 `@latest` 改为 `@1.1.4`。
 
 ### Git 安装
 

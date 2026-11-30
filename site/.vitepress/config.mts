@@ -57,7 +57,7 @@ const deployment = {
 const maintenance = {
   text: '升级与排障',
   items: [
-    { text: '升级到 v1.1.0', link: '/guide/upgrade-1-1' },
+    { text: '升级 Morii 1.1 系列', link: '/guide/upgrade-1-1' },
     { text: '通用更新流程', link: '/guide/updating' },
     { text: '常见问题', link: '/troubleshooting' }
   ]

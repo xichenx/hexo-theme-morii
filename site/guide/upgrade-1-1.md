@@ -1,16 +1,16 @@
 ---
-description: 将现有 Hexo 博客中的 Morii 更新到 1.1.0，保留配置，检查首页和阅读功能。
+description: 将现有 Hexo 博客中的 Morii 更新到 1.1 系列的新版本，保留配置并验证常用页面。
 prev: false
 next:
   text: 通用更新流程
   link: /guide/updating
 ---
 
-# 升级到 Morii v1.1.0
+# 升级 Morii 1.1 系列
 
-这份指南适用于已经在用 Morii 的博客。首次接入可从[安装教程](/guide/getting-started)开始。
+这份指南适用于已经在用 Morii 的博客，以下以 **v1.1.4** 为例。首次接入可从[安装教程](/guide/getting-started)开始。
 
-[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.0 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.0)
+[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.4 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.4)
 
 ## 1. 备份并确认安装方式
 
@@ -28,20 +28,20 @@ next:
 ::: code-group
 
 ```bash [npm 安装]
-npm install --save-exact hexo-theme-morii@1.1.0
+npm install --save-exact hexo-theme-morii@latest
 npm list hexo-theme-morii
 ```
 
 ```bash [Git 安装]
 git -C themes/morii status --short --branch
-git -C themes/morii fetch origin tag v1.1.0
-git -C themes/morii switch --detach v1.1.0
+git -C themes/morii fetch origin tag v1.1.4
+git -C themes/morii switch --detach v1.1.4
 git -C themes/morii describe --tags --exact-match
 ```
 
 :::
 
-npm 应显示 `hexo-theme-morii@1.1.0`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.0`。切换前先保存主题源码中的本地改动；检出标签后，后续升级时再切换到目标版本的标签。
+npm 会下载当前标记为 `latest` 的版本，并将实际版本号写入 `package.json` 和锁文件。要复现 v1.1.4，可以将 `@latest` 改为 `@1.1.4`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.4`。切换前先保存主题源码中的本地改动。
 
 ## 3. 按需调整首页
 
@@ -66,6 +66,6 @@ npx hexo server
 
 1. **首页**。检查主卡、推广卡或手账卡是否符合设置。手机上打开「从这里开始」的入口，确认链接能到对应页面。
 2. **文章**。打开一篇有封面、目录或代码的文章，检查顶栏滚动后的可读性、目录位置和已有阅读配置。[文章设置](/config/article)
-3. **内页与服务**。检查分类、归档和已启用的音乐馆、相册或评论。分类等内页的标题区在此版本改为紧凑排布。
+3. **内页与服务**。如果启用了电影院，试试打开详情、切换分集和重新加载片源。打开一篇含 Mermaid 的文章，检查图表预览。打开搜索弹窗，确认列表可滚动，关闭后仍在原阅读位置。
 
 本地验证通过后，按博客现有的[发布流程](/guide/publishing)重新上线。如果通过 Git 自动部署，npm 安装的博客需提交更新后的 `package.json` 和 `package-lock.json`；以 Git 子模块安装主题的博客需提交更新后的子模块引用。
