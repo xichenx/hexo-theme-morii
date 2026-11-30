@@ -60,7 +60,6 @@
 .article-body :is(th,td){padding:12px 16px}
 .article-body tbody tr:nth-child(even){background:var(--surface-2)}
 .article-body .highlight tbody tr{background:transparent}
-.article-body pre{font-size:14px;line-height:1.75;tab-size:4}
 .article-body .highlight .code{width:100%}
 .reading-aside{position:static;align-self:stretch;display:flex;flex-direction:column}
 .reading-aside-sticky{position:sticky;top:100px;display:flex;flex-direction:column;gap:16px;max-height:calc(100dvh - 120px);overflow-y:auto}
@@ -112,7 +111,6 @@
 .article-body{padding:26px 22px}
 .article-body h1{font-size:1.5em}
 .article-body h2{font-size:1.35em}
-.article-body pre{font-size:13px}
 .reading-toc-trigger{left:calc(14px + var(--safe-left))}
 }
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}
@@ -136,6 +134,8 @@
 .article-diagram{margin:24px 0;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
 .article-diagram-image{overflow:auto;text-align:center}
 .article-diagram-image svg{max-width:100%;height:auto}
+.article-diagram-image--zoomable{cursor:zoom-in}
+.article-diagram-open{min-height:44px;margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 .article-diagram summary,.enhancement-retry{color:var(--brand-color);font-size:13px;cursor:pointer}
 .article-diagram details{margin-top:12px}
 .morii-math[data-display=true]{display:block;overflow-x:auto;margin:24px 0}

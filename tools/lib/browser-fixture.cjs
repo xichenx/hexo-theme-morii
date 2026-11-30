@@ -72,6 +72,15 @@ const options = {
     '_posts/search-matches.md': '---\ntitle: Search matches fixture\ndate: 2020-02-15T12:00:00+08:00\npermalink: posts/search-matches/\n---\n\nOverview.\n\n<!-- more -->\n\norioncache ' + 'Ordinary prose. '.repeat(22) + '\n\nnebularender\n',
     '_posts/layout-stress.md': longArticle,
     '_posts/code-styles.md': codeArticle,
+    '_posts/code-sizing.md': [
+      '---', 'title: 移动端代码字号', 'date: 2018-01-01', 'permalink: posts/code-sizing/',
+      'mermaid: false', 'code_start_collapsed: false', '---', '',
+      '`Short inline code`', '',
+      '```javascript', "const longLine = '" + 'longIdentifier'.repeat(28) + "';", '```', '',
+      '{% codefile sample.js, javascript %}', 'const value = 1;', '{% endcodefile %}', '',
+      '<pre><code class="language-js"><span class="token">const</span> nativeCode = true;</code></pre>', '',
+      '```mermaid', 'flowchart TD', '  A --> B', '```', ''
+    ].join('\n'),
     '_posts/code-controls.md': [
       '---', 'title: 长代码阅读设置', 'date: 2019-01-01', 'permalink: posts/code-controls/',
       'code_viewer: false', 'code_start_collapsed: false', 'code_copy: true', '---', '',

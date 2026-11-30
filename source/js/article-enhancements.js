@@ -9,6 +9,23 @@
     node.onload = () => { clearTimeout(timer); resolve(); }; node.onerror = () => { clearTimeout(timer); node.remove(); reject(new Error('Unavailable')); };
     document.head.append(node);
   });
+  let viewerLoad;
+  function loadDiagramViewer() {
+    if (!viewerLoad) {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = script.dataset.diagramViewerCss;
+      const styles = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Timeout')), 15000);
+        css.onload = () => { clearTimeout(timer); resolve(); };
+        css.onerror = () => { clearTimeout(timer); reject(new Error('Unavailable')); };
+      });
+      document.head.append(css);
+      viewerLoad = Promise.all([styles, window.MoriiDiagramViewer ? undefined : scriptLoad(script.dataset.diagramViewer)])
+        .catch(error => { css.remove(); viewerLoad = undefined; throw error; });
+    }
+    return viewerLoad;
+  }
   const error = (element, retry) => {
     let button = element.nextElementSibling?.matches('.enhancement-retry') ? element.nextElementSibling : null;
     if (button) return;
@@ -50,7 +67,7 @@
       }
     }
     const selectedTheme = theme();
-    const active = diagrams.filter(item => item.ready && item.root.isConnected && item.theme !== selectedTheme);
+    const active = diagrams.filter(item => item.ready && item.root.isConnected && !item.root.dataset.diagramViewing && item.theme !== selectedTheme);
     if (!active.length) return;
     diagramPending = true;
     try {
@@ -62,13 +79,39 @@
       for (const item of active) {
         try {
           const { svg } = await mermaid.render(`morii-diagram-${++diagramSerial}`, item.code);
-          if (!item.root.isConnected) continue;
+          if (!item.root.isConnected || item.root.dataset.diagramViewing) continue;
           const figure = document.createElement('figure'); figure.className = 'article-diagram';
           const image = document.createElement('div'); image.className = 'article-diagram-image'; image.innerHTML = svg;
           const source = document.createElement('details'); source.open = item.root.querySelector('details')?.open || false;
           const summary = document.createElement('summary'); summary.textContent = t("查看图表源码");
           const pre = document.createElement('pre'); pre.textContent = item.code;
           source.append(summary, pre); figure.append(image, source);
+          if (script.dataset.diagramViewer && typeof window.HTMLDialogElement?.prototype.showModal === 'function') {
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'article-diagram-open';
+            trigger.textContent = t("放大查看");
+            trigger.setAttribute('aria-haspopup', 'dialog');
+            trigger.addEventListener('click', async () => {
+              if (trigger.disabled || document.querySelector('dialog[open]') || document.documentElement.dataset.printPreview === 'true') return;
+              trigger.disabled = true;
+              try {
+                await loadDiagramViewer();
+                trigger.disabled = false;
+                trigger.textContent = t("放大查看");
+                if (figure.isConnected && !document.querySelector('dialog[open]') && document.documentElement.dataset.printPreview !== 'true') {
+                  window.MoriiDiagramViewer(figure, image, trigger, t, renderDiagrams);
+                }
+              } catch {
+                trigger.textContent = t("渲染失败，点击重试");
+              } finally {
+                trigger.disabled = false;
+              }
+            });
+            image.classList.add('article-diagram-image--zoomable');
+            image.addEventListener('click', () => trigger.click());
+            image.after(trigger);
+          }
           if (item.root.nextElementSibling?.matches('.enhancement-retry')) item.root.nextElementSibling.remove();
           item.root.replaceWith(figure); item.root = figure; item.theme = selectedTheme;
         } catch { error(item.root, renderDiagrams); }

@@ -5,6 +5,10 @@ installHooks(test);
 
 test('Mermaid fences are detected by default and the renderer waits until the diagram is near', async ({ page }) => {
   let requests = 0;
+  const viewerAssets = [];
+  page.on('request', request => {
+    if (/\/diagram-viewer\.[a-f0-9]{12}\.(js|css)$/.test(new URL(request.url()).pathname)) viewerAssets.push(request.url());
+  });
   await page.route('https://cdn.jsdelivr.net/npm/mermaid@*/dist/mermaid.esm.min.mjs', route => {
     requests++;
     return route.fulfill({
@@ -15,7 +19,7 @@ test('Mermaid fences are detected by default and the renderer waits until the di
         async render(id, code) {
           const kind = code.trim().split(/\\s+/)[0];
           if (!['flowchart', 'sequenceDiagram'].includes(kind) || !code.trim().includes('\\n')) throw Error('lost original source');
-          return { svg: '<svg><title>' + kind + '</title></svg>' };
+          return { svg: '<svg viewBox="0 0 1600 700"><title>' + kind + '</title></svg>' };
         }
       };`
     });
@@ -36,4 +40,40 @@ test('Mermaid fences are detected by default and the renderer waits until the di
   await page.locator('.article-diagram summary').first().click();
   await expect(page.locator('.article-diagram pre').first()).toHaveText('flowchart TD\n  A[开始] --> B[结束]');
   await noOverflow(page);
+
+  const figure = page.locator('.article-diagram').first();
+  const trigger = figure.getByRole('button', { name: '放大查看' });
+  const dialog = page.getByRole('dialog', { name: '图表预览' });
+  expect(viewerAssets).toHaveLength(0);
+  await figure.locator('.article-diagram-image').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('svg title')).toHaveText('flowchart');
+  expect(viewerAssets).toHaveLength(2);
+  await expect(figure.locator('svg')).toHaveCount(0);
+  const stage = dialog.locator('.diagram-viewer-stage');
+  const canvas = stage.locator('.diagram-viewer-canvas');
+  const bounds = await stage.boundingBox();
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  const pointer = (type, id, clientX) => stage.dispatchEvent(type, { pointerId: id, pointerType: 'touch', clientX, clientY: y, bubbles: true });
+  await pointer('pointerdown', 1, x - 30);
+  await pointer('pointerdown', 2, x + 30);
+  await pointer('pointermove', 2, x + 110);
+  await expect(dialog.locator('output')).toHaveText('233%');
+  await pointer('pointerup', 2, x + 110);
+  const afterPinch = await canvas.evaluate(element => element.style.transform);
+  await pointer('pointermove', 1, x - 80);
+  expect(await canvas.evaluate(element => element.style.transform)).not.toBe(afterPinch);
+  await pointer('pointerup', 1, x - 80);
+  await dialog.getByRole('button', { name: '适应窗口' }).click();
+  await expect(dialog.locator('output')).toHaveText('100%');
+  await dialog.getByRole('button', { name: '放大（+）' }).click();
+  await expect(dialog.locator('output')).toHaveText('135%');
+  await noOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(figure.locator('svg')).toHaveCount(1);
+  await expect(figure.locator('details')).toHaveJSProperty('open', true);
+  expect(requests).toBe(1);
 });

@@ -262,6 +262,6 @@ html(lang=morii_locale() style=morii_accent() data-home-chrome=homeChrome ? '' :
       if !theme.article || theme.article.reading_settings !== false
         script(src=morii_asset('/js/reading-preferences.js') defer)
     if is_post() && (articleEnhancements.mermaid || articleEnhancements.math)
-      script(src=morii_asset('/js/article-enhancements.js') defer data-mermaid=articleEnhancements.mermaid ? url_for(articleEnhancements.mermaidURL) : null data-math=articleEnhancements.math ? url_for(articleEnhancements.mathURL) : null data-math-css=articleEnhancements.math ? url_for(articleEnhancements.mathCSS) : null)
+      script(src=morii_asset('/js/article-enhancements.js') defer data-mermaid=articleEnhancements.mermaid ? url_for(articleEnhancements.mermaidURL) : null data-diagram-viewer=articleEnhancements.mermaid ? morii_asset('/js/diagram-viewer.js') : null data-diagram-viewer-css=articleEnhancements.mermaid ? morii_asset('/css/diagram-viewer.css') : null data-math=articleEnhancements.math ? url_for(articleEnhancements.mathURL) : null data-math-css=articleEnhancements.math ? url_for(articleEnhancements.mathCSS) : null)
     if morii_comments().recent || page.type === 'fcircle' || (!is_home() && !is_archive() && !is_category() && !is_tag() && page.type !== '404' && page.type !== 'categories' && page.type !== 'tags' && theme.comments && theme.comments.enable && ['twikoo', 'waline'].includes(theme.comments.provider) && page.comments !== false)
       script(src=morii_asset('/js/services.js') defer)

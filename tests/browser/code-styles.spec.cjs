@@ -37,6 +37,29 @@ test('all code styles keep their palette, highlighted lines and long filenames i
   await noOverflow(page);
 });
 
+test('long and short code samples share typography and scroll inside a narrow article', async ({ page, viewport }) => {
+  await ready(page, 'posts/code-sizing/');
+  const article = page.locator('.article-body');
+  const blocks = article.locator('pre:not(.gutter pre), pre > code');
+  const computed = await blocks.evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node);
+    const adjustment = style.getPropertyValue('text-size-adjust') || style.getPropertyValue('-webkit-text-size-adjust');
+    return { family: style.fontFamily, size: style.fontSize, line: style.lineHeight, adjustment };
+  }));
+  expect(computed).toHaveLength(5);
+  expect(computed[0].size).toBe(viewport.width <= 580 ? '13px' : '14px');
+  expect(computed).toEqual(Array(5).fill(computed[0]));
+  if (await page.evaluate(() => CSS.supports('text-size-adjust', '100%') || CSS.supports('-webkit-text-size-adjust', '100%'))) {
+    expect(computed[0].adjustment).toBe('100%');
+  }
+
+  const longBlock = article.locator('figure.highlight').first();
+  expect(await longBlock.evaluate(node => node.scrollWidth - node.clientWidth)).toBeGreaterThan(0);
+  await noOverflow(page);
+  const inlineCode = article.locator('p > code');
+  await expect(inlineCode).toHaveCSS('font-size', '17px');
+});
+
 test('copy and folding preserve the complete source in styled blocks', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__moriiCopiedCode = text; } } }));
   await ready(page, 'posts/code-styles/');
