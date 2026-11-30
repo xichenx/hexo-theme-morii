@@ -1,3 +1,4 @@
+html:has(#search-dialog[open]) { overflow: hidden; overscroll-behavior: none; }
 .search-dialog { width: min(820px, calc(var(--safe-width) - 32px)); height: min(740px, calc(var(--safe-height) - 48px)); max-height: none; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 25px 80px #0f183540; }
 .search-dialog::backdrop { background: #111c368c; backdrop-filter: blur(4px); }
 .search-dialog[open] { display: flex; flex-direction: column; }

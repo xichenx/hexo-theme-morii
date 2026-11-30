@@ -3,6 +3,59 @@ const { test, expect } = require('@playwright/test');
 const { installHooks, ready, noOverflow } = require('./helpers.cjs');
 installHooks(test);
 
+test('search keeps the background at its scroll position while results can scroll', async ({ page, context, browserName, hasTouch }) => {
+  await ready(page, 'posts/layout-stress/');
+  await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+  const pageOffset = () => page.evaluate(() => scrollY);
+  await expect.poll(pageOffset).toBe(600);
+  const root = page.locator('html');
+  const originalOverflow = await root.evaluate(element => getComputedStyle(element).overflowY);
+  await page.locator('#search-open').click();
+  const dialog = page.locator('#search-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(root).toHaveCSS('overflow-y', 'hidden');
+  const panel = await dialog.boundingBox();
+  const backdropX = Math.floor(panel.x / 2);
+  const middleY = Math.floor(panel.y + panel.height / 2);
+  const wheel = async (x, y, delta) => {
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, delta);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  };
+  // Playwright does not dispatch wheel events to mobile WebKit.
+  const canWheel = browserName !== 'webkit' || !hasTouch;
+  if (canWheel) await wheel(backdropX, middleY, 400);
+  expect(await pageOffset()).toBe(600);
+  if (browserName === 'chromium' && hasTouch) {
+    const session = await context.newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: backdropX, y: middleY }] });
+    for (let step = 1; step <= 5; step++) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: backdropX, y: middleY - step * 24 }] });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+    expect(await pageOffset()).toBe(600);
+  }
+  const results = dialog.locator('.search-scroll');
+  const list = await results.boundingBox();
+  const resultX = Math.floor(list.x + list.width / 2);
+  const resultY = Math.floor(list.y + list.height / 2);
+  if (canWheel) await wheel(resultX, resultY, 250);
+  else await results.evaluate(element => { element.scrollTop = 250; });
+  await expect.poll(() => results.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await results.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  if (canWheel) await wheel(resultX, resultY, 400);
+  expect(await pageOffset()).toBe(600);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(root).toHaveCSS('overflow-y', originalOverflow);
+  expect(await pageOffset()).toBe(600);
+  if (canWheel) {
+    await wheel(backdropX, middleY, 300);
+    await expect.poll(pageOffset).toBeGreaterThan(600);
+  }
+});
+
 test('a search result shows separated highlighted passages and opens the article once', async ({ page }) => {
   await ready(page);
   await page.locator('#search-open').click();
