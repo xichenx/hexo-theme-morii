@@ -736,5 +736,7 @@
   "搜索片名或年份": "Search title or year",
   "{0} 部作品": "{0} titles",
   "找到 {0} 部作品": "{0} results",
-  "清除筛选": "Clear filters"
+  "清除筛选": "Clear filters",
+  "请点击视频内的播放按钮。": "Click Play in the video player.",
+  "视频加载失败，请重试。": "The video could not load. Please try again."
 }

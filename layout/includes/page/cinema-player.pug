@@ -18,7 +18,10 @@ mixin cinemaPlayer(closeLabel)
             = morii_t("上一集")
           span(data-cinema-episode-status role='status')
           button(type='button' data-cinema-next) #{morii_t("下一集")} #[span.cinema-arrow(aria-hidden='true')]
-        a.cinema-source-link(data-cinema-source target='_blank' rel='noopener noreferrer' hidden) #{morii_t("去 B 站观看")} #[span.ui-icon.ui-icon--external(aria-hidden='true')]
+        .cinema-source-actions(data-cinema-source-actions hidden)
+          p.cinema-play-status(data-cinema-play-status role='status')
+          button.cinema-retry(type='button' data-cinema-retry)= morii_t("重新加载")
+          a.cinema-source-link(data-cinema-source target='_blank' rel='noopener noreferrer' hidden) #{morii_t("去 B 站观看")} #[span.ui-icon.ui-icon--external(aria-hidden='true')]
       .cinema-now
         span.cinema-now-type(data-cinema-type) #{morii_t("电影")}
         .cinema-episodes-anchor(data-cinema-episodes-anchor)

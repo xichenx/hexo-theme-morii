@@ -153,11 +153,44 @@ test('Bilibili episode loads the official iframe on selection and exposes the or
   const player = page.locator('.cinema iframe');
   await expect(player).toHaveAttribute('src', 'https://player.bilibili.com/player.html?episodeId=30636&autoplay=1');
   await expect.poll(() => playerRequests.length).toBe(1);
+  await page.getByRole('button', { name: '重新加载', exact: true }).click();
+  await expect.poll(() => playerRequests.length).toBe(2);
+  await expect(player).toHaveCount(1);
+  expect(playerRequests[1]).toBe(playerRequests[0]);
   await expect(fallback).toBeVisible();
   await expect(fallback).toHaveAttribute('href', 'https://www.bilibili.com/bangumi/play/ep30636');
   await page.getByRole('button', { name: '关闭播放器' }).click();
   await expect(player).toHaveCount(0);
   await expect(fallback).toBeHidden();
+});
+
+test('cinema reports a failed direct source and retries the same episode without leaving the player', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/cc0-videos/flower.mp4', route => {
+    requests++;
+    return route.fulfill({ status: 404 });
+  });
+  await page.route('https://player.bilibili.com/player.html?*', route => route.fulfill({ body: 'Test player' }));
+  await ready(page, 'cinema/detail/my-three-body/');
+  const retry = page.getByRole('button', { name: '重新加载', exact: true });
+  const status = page.locator('[data-cinema-play-status]');
+  const second = page.getByRole('button', { name: '第 2 集', exact: true });
+  await page.getByRole('button', { name: '查看片源' }).click();
+  await expect(retry).toBeHidden();
+  expect(requests).toBe(0);
+  await second.click();
+  await expect(status).toHaveText('视频加载失败，请重试。');
+  const initial = requests;
+  await retry.click();
+  await expect.poll(() => requests).toBeGreaterThan(initial);
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await expect(status).toHaveText('视频加载失败，请重试。');
+  await noOverflow(page);
+  await page.getByRole('button', { name: '上一集' }).click();
+  await expect(status).toBeEmpty();
+  await expect(page.getByRole('link', { name: '去 B 站观看' })).toBeVisible();
+  await page.getByRole('button', { name: '关闭播放器' }).click();
+  await expect(retry).toBeHidden();
 });
 
 test('cinema remembers the selected episode locally and can clear the history', async ({ page }) => {

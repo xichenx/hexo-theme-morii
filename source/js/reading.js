@@ -48,14 +48,20 @@
   });
   const progress = document.querySelector('.reading-progress');
   const progressBar = document.querySelector('.reading-progress__bar');
+  const progressLabels = [...document.querySelectorAll('[data-reading-percent]')];
   const shareDialog = document.getElementById('article-share-dialog');
+  const desktopToc = document.querySelector('.reading-aside .toc-content');
   const headerTitle = document.querySelector('.header-post-title');
   const siteHeader = headerTitle?.closest('.site-header');
   const brandCopy = siteHeader?.querySelector('.brand__copy');
   const articleTitle = headerTitle && document.querySelector('.article-header h1');
   const announcement = document.getElementById('theme-announcement');
   let headings = [];
-  let tocLinks = [];
+  let linksByHash = new Map();
+  let currentSection;
+  let currentLinks = [];
+  let previousProgress;
+  let outlineNeedsSync = true;
   let frame;
   let blockIndex = 0;
   const tocDialog = document.getElementById('reading-toc-dialog');
@@ -83,6 +89,17 @@
     clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
     return clone.textContent;
   };
+  const sectionAtScrollPosition = () => {
+    // Heading positions follow document order in the article's block layout.
+    let low = 0;
+    let high = headings.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (headings[middle].getBoundingClientRect().top <= 150) low = middle + 1;
+      else high = middle;
+    }
+    return headings[Math.max(0, low - 1)];
+  };
 
   const updateProgress = () => {
     frame = null;
@@ -96,6 +113,7 @@
     const start = article.getBoundingClientRect().top + window.scrollY - 130;
     const distance = article.offsetHeight - window.innerHeight + 160;
     const value = Math.round(Math.max(0, Math.min(100, (window.scrollY - start) / Math.max(1, distance) * 100)));
+    const active = linksByHash.size || shareDialog ? sectionAtScrollPosition() : undefined;
     if (articleTitle && brandCopy) {
       const showTitle = articleTitle.getBoundingClientRect().bottom <= siteHeader.getBoundingClientRect().bottom;
       if (headerTitle.hidden === showTitle) {
@@ -103,22 +121,25 @@
         brandCopy.hidden = showTitle;
       }
     }
-    progress?.setAttribute('aria-valuenow', String(value));
-    if (progressBar) progressBar.style.transform = `scaleX(${value / 100})`;
-    document.querySelectorAll('[data-reading-percent]').forEach(label => { label.textContent = `${value}%`; });
-    let active = headings[0];
-    for (const heading of headings) {
-      if (heading.getBoundingClientRect().top > 150) break;
-      active = heading;
+    if (value !== previousProgress) {
+      previousProgress = value;
+      progress?.setAttribute('aria-valuenow', String(value));
+      if (progressBar) progressBar.style.transform = `scaleX(${value / 100})`;
+      progressLabels.forEach(label => { label.textContent = `${value}%`; });
     }
-    if (shareDialog && active && article.dataset.activeSection !== active.id) article.dataset.activeSection = active.id;
-    tocLinks.forEach(link => {
-      if (active && link.hash === `#${encodeURIComponent(active.id)}`) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
+    if (!active) return;
+    if (active !== currentSection) {
+      currentSection = active;
+      if (shareDialog) article.dataset.activeSection = active.id;
+      currentLinks.forEach(link => link.removeAttribute('aria-current'));
+      currentLinks = linksByHash.get(`#${encodeURIComponent(active.id)}`) || [];
+      currentLinks.forEach(link => link.setAttribute('aria-current', 'location'));
+      outlineNeedsSync = true;
+    }
+    if (!outlineNeedsSync) return;
+    outlineNeedsSync = false;
     // Keep a long desktop outline in view without moving the article itself.
-    const desktopToc = document.querySelector('.reading-aside .toc-content');
-    const currentLink = desktopToc?.querySelector('[aria-current]');
+    const currentLink = desktopToc?.getClientRects().length && currentLinks.find(link => desktopToc.contains(link));
     if (currentLink && !desktopToc.classList.contains('is-filtered')) {
       const container = desktopToc.getBoundingClientRect();
       const current = currentLink.getBoundingClientRect();
@@ -130,6 +151,7 @@
   const scheduleProgress = () => { if (!frame) frame = requestAnimationFrame(updateProgress); };
   const updateArticleLayout = () => {
     codeLayoutChanged = heightFolds.size > 0;
+    outlineNeedsSync = true;
     scheduleProgress();
   };
 
@@ -220,7 +242,9 @@
         return link;
       }));
     });
-    tocLinks = tocContainers.flatMap(toc => [...toc.querySelectorAll('a')]);
+    linksByHash = new Map();
+    currentSection = undefined;
+    currentLinks = [];
     if (shareDialog) {
       delete article.dataset.activeSection;
       if (typeof shareDialog.showModal === 'function') {
@@ -228,10 +252,14 @@
       }
     }
     tocFilters.forEach(apply => apply());
-    tocLinks.forEach(link => link.addEventListener('click', () => {
-      const mobile = link.closest('.mobile-toc');
-      if (mobile) mobile.open = false;
-      if (tocDialog?.open && tocDialog.contains(link)) tocDialog.close();
+    tocContainers.forEach(toc => toc.querySelectorAll('a').forEach(link => {
+      if (!linksByHash.has(link.hash)) linksByHash.set(link.hash, []);
+      linksByHash.get(link.hash).push(link);
+      link.addEventListener('click', () => {
+        const mobile = link.closest('.mobile-toc');
+        if (mobile) mobile.open = false;
+        if (tocDialog?.open && tocDialog.contains(link)) tocDialog.close();
+      });
     }));
 
     const blocks = [...article.querySelectorAll('figure.highlight'), ...article.querySelectorAll('pre')].filter(block => !block.matches('.morii-diagram-source') && (block.matches('figure.highlight') || !block.closest('figure.highlight')));

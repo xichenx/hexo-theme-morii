@@ -9,6 +9,9 @@
   const video = root.querySelector('[data-cinema-video]');
   const embedTemplate = root.querySelector('[data-cinema-embed]');
   const sourceLink = root.querySelector('[data-cinema-source]');
+  const sourceActions = root.querySelector('[data-cinema-source-actions]');
+  const playStatus = root.querySelector('[data-cinema-play-status]');
+  const retry = root.querySelector('[data-cinema-retry]');
   const placeholder = root.querySelector('[data-cinema-placeholder]');
   const title = root.querySelector('[data-cinema-title]');
   const description = root.querySelector('[data-cinema-description]');
@@ -38,6 +41,7 @@
   let episodeControls = [];
   let activeEpisode = -1;
   let embed;
+  let currentLoad;
   let selectedButton;
   const selectButtons = [...root.querySelectorAll('[data-cinema-select]')];
   const scrollToStage = () => stage.scrollIntoView({
@@ -70,7 +74,10 @@
     if (watchCount) watchCount.textContent = count;
   }
 
-  function stop() {
+  function stop({ keepActions = false } = {}) {
+    currentLoad = undefined;
+    if (sourceActions && !keepActions) sourceActions.hidden = true;
+    if (playStatus) playStatus.textContent = '';
     if (video?.hasAttribute('src')) {
       video.pause();
       video.removeAttribute('src');
@@ -81,6 +88,33 @@
     embed = undefined;
     if (sourceLink) { sourceLink.hidden = true; sourceLink.removeAttribute('href'); }
     if (placeholder) placeholder.hidden = false;
+  }
+
+  function loadSource(episode) {
+    stop({ keepActions: true });
+    const load = { episode, direct: episode.dataset.kind === 'video' };
+    currentLoad = load;
+    placeholder.hidden = true;
+    sourceActions.hidden = false;
+    if (load.direct) {
+      video.src = episode.dataset.url;
+      video.hidden = false;
+      video.play().catch(error => {
+        if (currentLoad !== load || error.name === 'AbortError') return;
+        playStatus.textContent = error.name === 'NotAllowedError'
+          ? t("请点击视频内的播放按钮。")
+          : t("视频加载失败，请重试。");
+      });
+      return;
+    }
+    if (episode.dataset.watchUrl) {
+      sourceLink.href = episode.dataset.watchUrl;
+      sourceLink.hidden = false;
+    }
+    embed = embedTemplate.content.firstElementChild.cloneNode(true);
+    embed.src = episode.dataset.url;
+    embed.title = episode.dataset.title;
+    embedTemplate.after(embed);
   }
 
   function updateEpisodeNav() {
@@ -135,7 +169,6 @@
   }
 
   function play(episode, button, card, { keepPosition = false } = {}) {
-    stop();
     if (episode.hasAttribute('data-cinema-episode')) {
       readHistory();
       const film = watchButtons.get(card).dataset.cinemaWatch;
@@ -144,21 +177,7 @@
     activeEpisode = episodeControls.indexOf(button);
     episodeControls.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     updateEpisodeNav();
-    placeholder.hidden = true;
-    if (episode.dataset.kind === 'embed') {
-      if (episode.dataset.watchUrl) {
-        sourceLink.href = episode.dataset.watchUrl;
-        sourceLink.hidden = false;
-      }
-      embed = embedTemplate.content.firstElementChild.cloneNode(true);
-      embed.src = episode.dataset.url;
-      embed.title = episode.dataset.title;
-      embedTemplate.after(embed);
-    } else {
-      video.src = episode.dataset.url;
-      video.hidden = false;
-      video.play().catch(() => {});
-    }
+    loadSource(episode);
     document.getElementById('music-player')?.pause();
     if (!keepPosition) scrollToStage();
   }
@@ -310,6 +329,15 @@
     selectButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
     if (selectedButton?.closest('[data-cinema-card]')?.hidden) filters.find(button => button.dataset.cinemaFilter === activeFilter)?.focus();
     else selectedButton?.focus();
+  });
+  retry?.addEventListener('click', () => {
+    if (currentLoad) loadSource(currentLoad.episode);
+  });
+  video?.addEventListener('error', () => {
+    if (currentLoad?.direct && video.error) playStatus.textContent = t("视频加载失败，请重试。");
+  });
+  video?.addEventListener('playing', () => {
+    if (currentLoad?.direct) playStatus.textContent = '';
   });
   filters.forEach(button => button.addEventListener('click', () => selectFilter(button.dataset.cinemaFilter)));
   search?.addEventListener('input', event => { if (!event.isComposing) filter(); });

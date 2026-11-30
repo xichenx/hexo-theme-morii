@@ -83,7 +83,11 @@
 .cinema-now-type { display: inline-block; color: var(--muted); font-size: 12px; font-weight: 700; }
 .cinema-now-description { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
 .cinema-now-description:empty { display: none; }
-.cinema-source-link { display: flex; justify-content: flex-end; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; color: var(--accent); font-size: 13px; font-weight: 750; }
+.cinema-source-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 12px; padding: 0 14px; }
+.cinema-play-status { flex: 1 1 170px; margin: 0; color: var(--ink); font-size: 13px; }
+.cinema-play-status:empty { flex: none; width: 0; }
+.cinema-retry, .cinema-source-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; }
+.cinema-retry { padding: 0 4px; border: 0; background: transparent; cursor: pointer; }
 .cinema-episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 74px), 1fr)); gap: 8px; margin-top: 14px; }
 .cinema-episodes-title, .cinema-episodes p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; }
 .cinema-episodes-title { font-weight: 800; }
@@ -97,7 +101,7 @@
 .cinema-stage button:not([aria-disabled=true]):active { background: var(--accent-soft); }
 @media (hover: hover) {
   .cinema :is(.cinema-quick, .cinema-close, .cinema-episode-nav button:not([aria-disabled=true]), .cinema-episodes button):hover { border-color: var(--accent); }
-  .cinema-source-link:hover { text-decoration: underline; }
+  :is(.cinema-retry, .cinema-source-link):hover { text-decoration: underline; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cinema-screen-placeholder:not([hidden]) strong { animation: cinema-hint-in .18s ease-out; }
