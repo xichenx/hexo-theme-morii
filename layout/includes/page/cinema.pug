@@ -8,18 +8,29 @@ include cinema-player.pug
     +cinemaPlayer(morii_t("返回片单"))
     - var featured = films.find(function(film) { return film.featured }) || films[0]
     section.cinema-feature(aria-labelledby='cinema-feature-title')
-      +cinemaPoster(featured, true, true)
+      h1.cinema-masthead
+        span.ui-icon.ui-icon--cinema(aria-hidden='true')
+        = morii_page_title(page)
+      .cinema-feature-visual(aria-hidden='true')
+        +cinemaPoster(featured, true)
       .cinema-feature-copy
-        p.cinema-feature-label= morii_t("站长推荐")
+        p.cinema-feature-label
+          span(aria-hidden='true')
+          = morii_t("站长推荐")
         h2#cinema-feature-title
           a.cinema-feature-link(href=url_for('/' + featured.path))= featured.title
         +cinemaMeta(featured)
         if featured.review || featured.description
           p.cinema-feature-review= featured.review || featured.description
-      if featured.episodes.length
-        - var playLabel = featured.episodes.length === 1 ? morii_t("播放正片") : morii_t("查看片源")
-        button.cinema-feature-play(type='button' data-cinema-feature-play=featured.watchKey aria-label=playLabel title=playLabel hidden)
-          span.cinema-play-icon(aria-hidden='true')
+        .cinema-actions
+          if featured.episodes.length
+            - var playLabel = featured.episodes.length === 1 ? morii_t("播放正片") : morii_t("查看片源")
+            button.cinema-button.cinema-button--primary(type='button' data-cinema-feature-play=featured.watchKey hidden)
+              span.cinema-play-icon(aria-hidden='true')
+              = playLabel
+          a.cinema-button.cinema-button--secondary(href='#cinema-catalog')
+            = morii_t("片单")
+            span.cinema-arrow.cinema-arrow--down(aria-hidden='true')
     section.cinema-recent(data-cinema-recent hidden aria-labelledby='cinema-recent-title')
       .cinema-recent-heading
         h2#cinema-recent-title= morii_t("最近观看")
@@ -29,19 +40,20 @@ include cinema-player.pug
       .cinema-library-heading
         h2#cinema-catalog-title= morii_t("片单")
         small(data-cinema-result-count role='status')= morii_t("{0} 部作品", films.length)
-        button.cinema-reset(type='button' data-cinema-reset aria-label=morii_t("清除筛选") title=morii_t("清除筛选") hidden)
-          span(aria-hidden='true') ×
+        .cinema-library-controls
+          label.cinema-search
+            span.sr-only #{morii_t("搜索片名或年份")}
+            svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' aria-hidden='true')
+              circle(cx='10.8' cy='10.8' r='6.8')
+              path(d='m16 16 4.5 4.5')
+            input(type='search' data-cinema-search placeholder=morii_t("搜索片名或年份") autocomplete='off')
+          button.cinema-reset(type='button' data-cinema-reset aria-label=morii_t("清除筛选") title=morii_t("清除筛选") hidden)
+            span(aria-hidden='true') ×
       .cinema-toolbar
         .cinema-filters(role='group' aria-label=morii_t("作品分类"))
           each category in filters
             button.cinema-filter(type='button' data-cinema-filter=category.key aria-pressed=category.key === 'all' ? 'true' : 'false') #{category.name} #[span= category.count]
           button.cinema-filter(type='button' data-cinema-filter='watchlist' aria-pressed='false' hidden) #{morii_t("想看")} #[span(data-cinema-watch-count) 0]
-        label.cinema-search
-          span.sr-only #{morii_t("搜索片名或年份")}
-          svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' aria-hidden='true')
-            circle(cx='10.8' cy='10.8' r='6.8')
-            path(d='m16 16 4.5 4.5')
-          input(type='search' data-cinema-search placeholder=morii_t("搜索片名或年份") autocomplete='off')
       .cinema-list(data-cinema-grid)
         each film in films
           article.cinema-card(data-cinema-card data-type=film.type data-title=film.title data-year=film.year data-description=film.description)
@@ -56,7 +68,8 @@ include cinema-player.pug
                 +cinemaEpisodes(film)
       p.cinema-empty(data-cinema-no-results hidden) #{morii_t("没有找到符合条件的作品，试试别的关键词。")}
   else
-    .cinema-empty.panel
+    .cinema-empty
+      h1= morii_page_title(page)
       strong #{morii_t("放映表还空着")}
       p #{morii_t("在博客的 source/_data/cinema.yml 中添加作品与播放地址，就可以开始放映。")}
   p.cinema-note #{morii_t("片源由站点维护者提供。播放效果取决于视频格式、片源服务及浏览器支持。")}

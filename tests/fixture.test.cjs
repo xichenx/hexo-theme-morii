@@ -110,7 +110,7 @@ test('theme builds independently at both domain root and a Pages subdirectory', 
       assert.equal(document.querySelector('main .intro-atmosphere, main [data-intro-word], main [data-intro-tone]'), null, `${file}: no decorative banner`);
       assert.equal(document.querySelector('main .page-intro, main .series-intro'), null, `${file}: no standalone title area`);
       const heading = document.querySelector('main h1');
-      const visibleTitle = gameHall || ['index.html', 'posts/welcome/index.html', '404.html'].includes(file);
+      const visibleTitle = gameHall || ['index.html', 'posts/welcome/index.html', 'cinema/index.html', '404.html'].includes(file);
       assert.ok(heading.textContent.trim(), `${file}: accessible heading has a name`);
       assert.equal(heading.classList.contains('sr-only'), !visibleTitle, `${file}: heading visibility`);
       if (file === 'link/index.html') assert.ok(document.querySelector('.friend-toolbar-footer a[href="#friend-connect"]'));

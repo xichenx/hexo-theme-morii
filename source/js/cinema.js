@@ -77,10 +77,9 @@
   }
 
   function stop({ keepActions = false } = {}) {
-    clearTimeout(loadingTimer);
+    setPlayStatus('');
     currentLoad = undefined;
     if (sourceActions && !keepActions) sourceActions.hidden = true;
-    if (playStatus) playStatus.textContent = '';
     if (video?.hasAttribute('src')) {
       video.pause();
       video.removeAttribute('src');
@@ -93,19 +92,25 @@
     if (placeholder) placeholder.hidden = false;
   }
 
-  function showVideoLoading(message) {
+  function setPlayStatus(message, loading = false) {
     clearTimeout(loadingTimer);
+    if (!playStatus) return;
     playStatus.textContent = message;
+    playStatus.toggleAttribute('data-loading', loading);
+  }
+
+  function showVideoLoading(message) {
+    setPlayStatus(message, true);
     loadingTimer = setTimeout(() => {
-      playStatus.textContent = sourceLink.hidden
+      setPlayStatus(sourceLink.hidden
         ? t("片源响应较慢，可尝试重新加载。")
-        : t("片源响应较慢，可重试或使用外部观看入口。");
+        : t("片源响应较慢，可重试或使用外部观看入口。"));
     }, 6500);
   }
 
-  function loadSource(episode) {
+  function loadSource(episode, position = 0) {
     stop({ keepActions: true });
-    const load = { episode, direct: episode.dataset.kind === 'video' };
+    const load = { episode, direct: episode.dataset.kind === 'video', position };
     currentLoad = load;
     placeholder.hidden = true;
     sourceActions.hidden = false;
@@ -120,16 +125,19 @@
       video.hidden = false;
       video.play().catch(error => {
         if (currentLoad !== load || error.name === 'AbortError') return;
-        clearTimeout(loadingTimer);
-        playStatus.textContent = error.name === 'NotAllowedError'
+        setPlayStatus(error.name === 'NotAllowedError'
           ? t("请点击视频内的播放按钮。")
-          : t("视频加载失败，请重试。");
+          : t("视频加载失败，请重试。"));
       });
       return;
     }
     embed = embedTemplate.content.firstElementChild.cloneNode(true);
     embed.src = episode.dataset.url;
     embed.title = episode.dataset.title;
+    showVideoLoading(t("正在加载视频…"));
+    embed.addEventListener('load', () => {
+      if (currentLoad === load) setPlayStatus('');
+    }, { once: true });
     embedTemplate.after(embed);
   }
 
@@ -211,6 +219,7 @@
     activeEpisode = -1;
     updateEpisodeNav();
     stage.hidden = false;
+    close.focus({ preventScroll: true });
     const episodes = [...card.querySelectorAll('[data-cinema-episode]')];
     stage.classList.toggle('cinema-stage--single', Boolean(preview) || episodes.length === 1);
     if (preview || episodes.length === 1) {
@@ -356,17 +365,28 @@
     selectedButton?.focus();
   });
   retry?.addEventListener('click', () => {
-    if (currentLoad) loadSource(currentLoad.episode);
+    if (currentLoad) loadSource(currentLoad.episode, currentLoad.direct ? video.currentTime || currentLoad.position : 0);
   });
+  function restorePlaybackPosition() {
+    if (!currentLoad?.direct || currentLoad.position <= 0 || !Number.isFinite(video.duration)) return;
+    const position = Math.min(currentLoad.position, Math.max(0, video.duration - 0.1));
+    for (let i = 0; i < video.seekable.length; i++) {
+      if (position >= video.seekable.start(i) && position < video.seekable.end(i)) {
+        video.currentTime = position;
+        currentLoad.position = 0;
+        return;
+      }
+    }
+  }
+  video?.addEventListener('loadedmetadata', restorePlaybackPosition);
+  video?.addEventListener('canplay', restorePlaybackPosition);
   video?.addEventListener('error', () => {
     if (!currentLoad?.direct || !video.error) return;
-    clearTimeout(loadingTimer);
-    playStatus.textContent = t("视频加载失败，请重试。");
+    setPlayStatus(t("视频加载失败，请重试。"));
   });
   video?.addEventListener('playing', () => {
     if (!currentLoad?.direct) return;
-    clearTimeout(loadingTimer);
-    playStatus.textContent = '';
+    setPlayStatus('');
   });
   video?.addEventListener('waiting', () => {
     if (currentLoad?.direct && video.currentTime > 0) showVideoLoading(t("正在缓冲…"));

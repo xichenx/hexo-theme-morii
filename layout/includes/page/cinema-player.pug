@@ -13,6 +13,7 @@ mixin cinemaPlayer(closeLabel)
           .cinema-screen-placeholder(data-cinema-placeholder)
             span.cinema-screen-mark(aria-hidden='true') ▶
             strong #{morii_t("选一集，开始放映")}
+          p.cinema-play-status(data-cinema-play-status role='status')
         .cinema-episode-nav(data-cinema-episode-nav role='group' aria-label=morii_t("切换分集") hidden)
           button(type='button' data-cinema-prev aria-label=morii_t("上一集") title=morii_t("上一集"))
             span.cinema-arrow.cinema-arrow--back(aria-hidden='true')
@@ -20,7 +21,6 @@ mixin cinemaPlayer(closeLabel)
           button(type='button' data-cinema-next aria-label=morii_t("下一集") title=morii_t("下一集"))
             span.cinema-arrow(aria-hidden='true')
         .cinema-source-actions(data-cinema-source-actions hidden)
-          p.cinema-play-status(data-cinema-play-status role='status')
           button.cinema-retry(type='button' data-cinema-retry aria-label=morii_t("重新加载") title=morii_t("重新加载"))
             span(aria-hidden='true') ↻
           a.cinema-source-link(data-cinema-source target='_blank' rel='noopener noreferrer' hidden)

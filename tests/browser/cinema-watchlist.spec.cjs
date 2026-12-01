@@ -3,6 +3,30 @@ const { test, expect } = require('@playwright/test');
 const { installHooks, ready, noOverflow } = require('./helpers.cjs');
 installHooks(test);
 
+test('cinema surfaces respond to the custom accent and color mode', async ({ page, colorScheme }) => {
+  await ready(page, 'cinema/');
+  const paint = () => page.evaluate(() => ({
+    feature: getComputedStyle(document.querySelector('.cinema-feature')).backgroundImage,
+    action: getComputedStyle(document.querySelector('.cinema-button--primary')).backgroundColor,
+    filter: getComputedStyle(document.querySelector('.cinema-filter[aria-pressed="true"]')).boxShadow,
+    card: getComputedStyle(document.querySelector('.cinema-card')).backgroundColor,
+    fallback: getComputedStyle(document.querySelector('.cinema-card .cinema-poster-art')).backgroundImage
+  }));
+  const original = await paint();
+  await page.locator('html').evaluate(html => {
+    html.style.setProperty('--brand-color', '#ae531a');
+    html.style.setProperty('--brand-color-dark', '#68d6ad');
+  });
+  const customized = await paint();
+  for (const key of ['feature', 'action', 'filter', 'fallback']) {
+    expect(customized[key]).not.toBe(original[key]);
+  }
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme === 'dark' ? 'light' : 'dark');
+  const switched = await paint();
+  for (const key of Object.keys(customized)) expect(switched[key]).not.toBe(customized[key]);
+});
+
 test('cinema restores the catalog filter and search when returning from a detail page', async ({ page }) => {
   await ready(page, 'cinema/');
   const anime = page.locator('[data-cinema-filter="anime"]');
@@ -105,7 +129,7 @@ test('cinema recommendation opens a static detail and fetches video only after p
     expect(posters[1].x).toBeGreaterThan(posters[0].x);
     expect(posters[1].y).toBe(posters[0].y);
     expect(posters[2].y).toBeGreaterThan(posters[0].y);
-    expect(posters[0].width / posters[0].height).toBeCloseTo(4 / 5, 2);
+    expect(posters[0].width / posters[0].height).toBeCloseTo(16 / 9, 2);
     const watchButton = page.locator('[data-cinema-card] [data-cinema-watch]').first();
     const watchTarget = await watchButton.boundingBox();
     const watchBadge = await watchButton.locator('span').boundingBox();
@@ -113,7 +137,8 @@ test('cinema recommendation opens a static detail and fetches video only after p
     expect(watchTarget.height).toBeGreaterThanOrEqual(44);
     expect(watchBadge.width).toBeLessThan(watchTarget.width);
     await expect(watchButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    expect(watchTarget.y).toBeGreaterThanOrEqual(posters[0].y + posters[0].height);
+    expect(watchTarget.y).toBeGreaterThanOrEqual(posters[0].y);
+    expect(watchTarget.y + watchTarget.height).toBeLessThanOrEqual(posters[0].y + posters[0].height);
     await noOverflow(page);
     await page.screenshot({ path: info.outputPath('cinema-mobile-home.png'), animations: 'disabled' });
   }
@@ -145,7 +170,9 @@ test('cinema recommendation opens a static detail and fetches video only after p
   await expect(player).not.toHaveAttribute('src');
   await featuredPlay.click();
   await expect(player).toHaveAttribute('src', /\/flower\.mp4$/);
-  await page.getByRole('button', { name: '返回片单', exact: true }).click();
+  const close = page.getByRole('button', { name: '返回片单', exact: true });
+  await expect(close).toBeFocused();
+  await close.click();
   await expect(featuredPlay).toBeFocused();
   await expect(player).not.toHaveAttribute('src');
 });
@@ -174,9 +201,12 @@ test('cinema surfaces a slow direct source and cancels its status when closed', 
 
 test('Bilibili episode loads the official iframe on selection and exposes the original link', async ({ page }) => {
   const playerRequests = [];
+  let allowFirstResponse;
+  const firstResponse = new Promise(resolve => { allowFirstResponse = resolve; });
   await page.route('https://player.bilibili.com/player.html?*', route => {
     playerRequests.push(route.request().url());
-    return route.fulfill({ status: 403, body: 'Unavailable in the test player' });
+    const respond = () => route.fulfill({ status: 403, body: 'Unavailable in the test player' });
+    return playerRequests.length === 1 ? firstResponse.then(respond) : respond();
   });
   await ready(page, 'cinema/detail/my-three-body/');
   const fallback = page.getByRole('link', { name: '去 B 站观看' });
@@ -188,6 +218,14 @@ test('Bilibili episode loads the official iframe on selection and exposes the or
   const player = page.locator('.cinema iframe');
   await expect(player).toHaveAttribute('src', 'https://player.bilibili.com/player.html?episodeId=30636&autoplay=1');
   await expect.poll(() => playerRequests.length).toBe(1);
+  try {
+    const status = page.locator('[data-cinema-play-status]');
+    await expect(status).toHaveText('正在加载视频…');
+    await expect(fallback).toBeVisible();
+  } finally {
+    allowFirstResponse();
+  }
+  await expect(page.locator('[data-cinema-play-status]')).toBeEmpty();
   await page.getByRole('button', { name: '重新加载', exact: true }).click();
   await expect.poll(() => playerRequests.length).toBe(2);
   await expect(player).toHaveCount(1);

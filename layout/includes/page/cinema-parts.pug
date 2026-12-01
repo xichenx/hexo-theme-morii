@@ -1,9 +1,9 @@
-mixin cinemaPoster(film, eager, wide)
-  .cinema-poster
+mixin cinemaPoster(film, eager)
+  .cinema-poster(data-type=film.type)
     if film.cover
-      img(src=url_for(film.cover) alt='' width=wide ? 320 : 240 height=wide ? 180 : 360 loading=eager ? 'eager' : 'lazy' fetchpriority=eager ? 'high' : 'low' decoding='async')
+      img(src=url_for(film.cover) alt='' width='640' height='360' loading=eager ? 'eager' : 'lazy' fetchpriority=eager ? 'high' : 'low' decoding='async')
     else
-      span.cinema-poster-mark(aria-hidden='true') ▧
+      .cinema-poster-art(aria-hidden='true')
 
 mixin cinemaMeta(film)
   .cinema-meta

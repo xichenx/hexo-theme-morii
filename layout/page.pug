@@ -5,7 +5,7 @@ block content
   - var categoryLayout = morii_layout('categories')
   - var categoryEditorial = page.type === 'categories' && categoryLayout !== 'cards'
   .wrap.listing-page(class=page.type === 'cinema' ? 'cinema-page' : categoryEditorial ? 'category-directory-page category-overview' : '')
-    if !gameHall
+    if !gameHall && page.type !== 'cinema'
       h1.sr-only= morii_page_title(page)
     case gameHall ? 'game-hall' : page.type
       when 'game-hall'
