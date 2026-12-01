@@ -105,18 +105,20 @@ test('cinema recommendation opens a static detail and fetches video only after p
     expect(posters[1].x).toBeGreaterThan(posters[0].x);
     expect(posters[1].y).toBe(posters[0].y);
     expect(posters[2].y).toBeGreaterThan(posters[0].y);
-    expect(posters[0].width / posters[0].height).toBeCloseTo(2 / 3, 2);
+    expect(posters[0].width / posters[0].height).toBeCloseTo(4 / 5, 2);
     const watchButton = page.locator('[data-cinema-card] [data-cinema-watch]').first();
     const watchTarget = await watchButton.boundingBox();
     const watchBadge = await watchButton.locator('span').boundingBox();
     expect(watchTarget.width).toBeGreaterThanOrEqual(44);
     expect(watchTarget.height).toBeGreaterThanOrEqual(44);
     expect(watchBadge.width).toBeLessThan(watchTarget.width);
+    await expect(watchButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(watchTarget.y).toBeGreaterThanOrEqual(posters[0].y + posters[0].height);
     await noOverflow(page);
     await page.screenshot({ path: info.outputPath('cinema-mobile-home.png'), animations: 'disabled' });
   }
   await page.getByRole('button', { name: '想看：花朵 · 播放示例' }).click();
-  await feature.getByRole('link', { name: '看推荐与详情' }).click();
+  await feature.getByRole('link', { name: '花朵 · 播放示例' }).click();
   await expect(page).toHaveURL(/\/cinema\/detail\/flower\/$/);
   await expect(page.locator('.cinema-detail')).toContainText('为什么推荐');
   await expect(page.getByRole('link', { name: '在 MDN 查看示例' })).toBeVisible();
@@ -133,8 +135,41 @@ test('cinema recommendation opens a static detail and fetches video only after p
   await page.getByRole('button', { name: '关闭播放器' }).click();
   await expect(player).not.toHaveAttribute('src');
   await expect(page.getByRole('button', { name: '播放预告片' })).toBeFocused();
-  await page.getByRole('button', { name: '查看片源' }).click();
-  await expect(page.getByRole('group', { name: '花朵 · 播放示例 选集' }).getByRole('button', { name: '播放', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '播放正片' }).click();
+  await expect(player).toHaveAttribute('src', /\/flower\.mp4$/);
+  await expect(page.getByRole('link', { name: '在来源站观看' })).toHaveAttribute('href', /developer\.mozilla\.org/);
+  await expect(page.locator('.cinema-episodes')).toHaveCount(0);
+
+  await ready(page, 'cinema/');
+  const featuredPlay = page.locator('.cinema-feature').getByRole('button', { name: '播放正片' });
+  await expect(player).not.toHaveAttribute('src');
+  await featuredPlay.click();
+  await expect(player).toHaveAttribute('src', /\/flower\.mp4$/);
+  await page.getByRole('button', { name: '返回片单', exact: true }).click();
+  await expect(featuredPlay).toBeFocused();
+  await expect(player).not.toHaveAttribute('src');
+});
+
+test('cinema surfaces a slow direct source and cancels its status when closed', async ({ page }) => {
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/cc0-videos/flower.mp4', async route => {
+    await held;
+    await route.abort();
+  });
+  try {
+    await ready(page, 'cinema/detail/flower/');
+    await page.clock.install();
+    const status = page.locator('[data-cinema-play-status]');
+    await page.getByRole('button', { name: '播放正片' }).click();
+    await expect(status).toHaveText('正在加载视频…');
+    await expect(page.getByRole('link', { name: '在来源站观看' })).toBeVisible();
+    await page.clock.fastForward(6500);
+    await expect(status).toContainText('片源响应较慢');
+    await page.getByRole('button', { name: '关闭播放器' }).click();
+    await page.clock.fastForward(6500);
+    await expect(status).toBeEmpty();
+  } finally { release(); }
 });
 
 test('Bilibili episode loads the official iframe on selection and exposes the original link', async ({ page }) => {

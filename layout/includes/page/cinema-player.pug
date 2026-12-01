@@ -2,7 +2,8 @@ mixin cinemaPlayer(closeLabel)
   .cinema-stage(data-cinema-stage hidden)
     .cinema-stage-heading
       h2(data-cinema-title aria-live='polite') #{morii_t("正在放映")}
-      button.cinema-close(type='button' data-cinema-close)= closeLabel
+      button.cinema-close(type='button' data-cinema-close aria-label=closeLabel title=closeLabel)
+        span(aria-hidden='true') ×
     .cinema-stage-body
       .cinema-view
         .cinema-screen
@@ -13,15 +14,18 @@ mixin cinemaPlayer(closeLabel)
             span.cinema-screen-mark(aria-hidden='true') ▶
             strong #{morii_t("选一集，开始放映")}
         .cinema-episode-nav(data-cinema-episode-nav role='group' aria-label=morii_t("切换分集") hidden)
-          button(type='button' data-cinema-prev)
+          button(type='button' data-cinema-prev aria-label=morii_t("上一集") title=morii_t("上一集"))
             span.cinema-arrow.cinema-arrow--back(aria-hidden='true')
-            = morii_t("上一集")
           span(data-cinema-episode-status role='status')
-          button(type='button' data-cinema-next) #{morii_t("下一集")} #[span.cinema-arrow(aria-hidden='true')]
+          button(type='button' data-cinema-next aria-label=morii_t("下一集") title=morii_t("下一集"))
+            span.cinema-arrow(aria-hidden='true')
         .cinema-source-actions(data-cinema-source-actions hidden)
           p.cinema-play-status(data-cinema-play-status role='status')
-          button.cinema-retry(type='button' data-cinema-retry)= morii_t("重新加载")
-          a.cinema-source-link(data-cinema-source target='_blank' rel='noopener noreferrer' hidden) #{morii_t("去 B 站观看")} #[span.ui-icon.ui-icon--external(aria-hidden='true')]
+          button.cinema-retry(type='button' data-cinema-retry aria-label=morii_t("重新加载") title=morii_t("重新加载"))
+            span(aria-hidden='true') ↻
+          a.cinema-source-link(data-cinema-source target='_blank' rel='noopener noreferrer' hidden)
+            span(data-cinema-source-label)
+            span.ui-icon.ui-icon--external(aria-hidden='true')
       .cinema-now
         span.cinema-now-type(data-cinema-type) #{morii_t("电影")}
         .cinema-episodes-anchor(data-cinema-episodes-anchor)

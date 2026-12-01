@@ -739,5 +739,11 @@
   "找到 {0} 部作品": "{0} results",
   "清除筛选": "Clear filters",
   "请点击视频内的播放按钮。": "Click Play in the video player.",
-  "视频加载失败，请重试。": "The video could not load. Please try again."
+  "视频加载失败，请重试。": "The video could not load. Please try again.",
+  "播放正片": "Play film",
+  "在来源站观看": "Watch at the source",
+  "正在加载视频…": "Loading video…",
+  "正在缓冲…": "Buffering…",
+  "片源响应较慢，可尝试重新加载。": "The source is taking longer to respond. Try reloading.",
+  "片源响应较慢，可重试或使用外部观看入口。": "The source is taking longer to respond. Retry or watch at the source."
 }

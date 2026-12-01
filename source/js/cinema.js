@@ -9,6 +9,7 @@
   const video = root.querySelector('[data-cinema-video]');
   const embedTemplate = root.querySelector('[data-cinema-embed]');
   const sourceLink = root.querySelector('[data-cinema-source]');
+  const sourceLabel = root.querySelector('[data-cinema-source-label]');
   const sourceActions = root.querySelector('[data-cinema-source-actions]');
   const playStatus = root.querySelector('[data-cinema-play-status]');
   const retry = root.querySelector('[data-cinema-retry]');
@@ -42,6 +43,7 @@
   let activeEpisode = -1;
   let embed;
   let currentLoad;
+  let loadingTimer;
   let selectedButton;
   const selectButtons = [...root.querySelectorAll('[data-cinema-select]')];
   const scrollToStage = () => stage.scrollIntoView({
@@ -75,6 +77,7 @@
   }
 
   function stop({ keepActions = false } = {}) {
+    clearTimeout(loadingTimer);
     currentLoad = undefined;
     if (sourceActions && !keepActions) sourceActions.hidden = true;
     if (playStatus) playStatus.textContent = '';
@@ -90,26 +93,39 @@
     if (placeholder) placeholder.hidden = false;
   }
 
+  function showVideoLoading(message) {
+    clearTimeout(loadingTimer);
+    playStatus.textContent = message;
+    loadingTimer = setTimeout(() => {
+      playStatus.textContent = sourceLink.hidden
+        ? t("片源响应较慢，可尝试重新加载。")
+        : t("片源响应较慢，可重试或使用外部观看入口。");
+    }, 6500);
+  }
+
   function loadSource(episode) {
     stop({ keepActions: true });
     const load = { episode, direct: episode.dataset.kind === 'video' };
     currentLoad = load;
     placeholder.hidden = true;
     sourceActions.hidden = false;
+    if (episode.dataset.watchUrl) {
+      sourceLink.href = episode.dataset.watchUrl;
+      sourceLabel.textContent = load.direct ? t("在来源站观看") : t("去 B 站观看");
+      sourceLink.hidden = false;
+    }
     if (load.direct) {
+      showVideoLoading(t("正在加载视频…"));
       video.src = episode.dataset.url;
       video.hidden = false;
       video.play().catch(error => {
         if (currentLoad !== load || error.name === 'AbortError') return;
+        clearTimeout(loadingTimer);
         playStatus.textContent = error.name === 'NotAllowedError'
           ? t("请点击视频内的播放按钮。")
           : t("视频加载失败，请重试。");
       });
       return;
-    }
-    if (episode.dataset.watchUrl) {
-      sourceLink.href = episode.dataset.watchUrl;
-      sourceLink.hidden = false;
     }
     embed = embedTemplate.content.firstElementChild.cloneNode(true);
     embed.src = episode.dataset.url;
@@ -195,12 +211,16 @@
     activeEpisode = -1;
     updateEpisodeNav();
     stage.hidden = false;
-    if (preview) { play(preview, opener, card); return; }
+    const episodes = [...card.querySelectorAll('[data-cinema-episode]')];
+    stage.classList.toggle('cinema-stage--single', Boolean(preview) || episodes.length === 1);
+    if (preview || episodes.length === 1) {
+      play(preview || episodes[0], opener, card);
+      return;
+    }
     episodeList = document.createElement('div');
     episodeList.className = 'cinema-episodes';
     episodeList.setAttribute('role', 'group');
     episodeList.setAttribute('aria-label', t("{0} 选集", card.dataset.title));
-    const episodes = [...card.querySelectorAll('[data-cinema-episode]')];
     const label = document.createElement('span');
     label.className = 'cinema-episodes-title';
     label.textContent = episodes.length ? t("选择片源 / 选集") : t("片源状态");
@@ -291,14 +311,20 @@
   }
   updateWatchlist();
   if (watchFilter) watchFilter.hidden = false;
-  const entrySelector = '[data-cinema-card], [data-cinema-detail]';
+  const detail = root.querySelector('[data-cinema-detail]');
   selectButtons.forEach(button => {
     button.hidden = false;
-    button.addEventListener('click', () => select(button.closest(entrySelector), button));
+    button.addEventListener('click', () => select(detail, button));
   });
+  const featurePlay = root.querySelector('[data-cinema-feature-play]');
+  const featureEntry = historyEntries.get(featurePlay?.dataset.cinemaFeaturePlay);
+  if (featureEntry) {
+    featurePlay.hidden = false;
+    featurePlay.addEventListener('click', () => select(featureEntry, featurePlay));
+  }
   if (trailer) {
     trailer.hidden = false;
-    trailer.addEventListener('click', () => select(trailer.closest(entrySelector), trailer, { preview: trailer }));
+    trailer.addEventListener('click', () => select(detail, trailer, { preview: trailer }));
   }
   resumeButton?.addEventListener('click', () => {
     readHistory();
@@ -327,17 +353,23 @@
     stop();
     stage.hidden = true;
     selectButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
-    if (selectedButton?.closest('[data-cinema-card]')?.hidden) filters.find(button => button.dataset.cinemaFilter === activeFilter)?.focus();
-    else selectedButton?.focus();
+    selectedButton?.focus();
   });
   retry?.addEventListener('click', () => {
     if (currentLoad) loadSource(currentLoad.episode);
   });
   video?.addEventListener('error', () => {
-    if (currentLoad?.direct && video.error) playStatus.textContent = t("视频加载失败，请重试。");
+    if (!currentLoad?.direct || !video.error) return;
+    clearTimeout(loadingTimer);
+    playStatus.textContent = t("视频加载失败，请重试。");
   });
   video?.addEventListener('playing', () => {
-    if (currentLoad?.direct) playStatus.textContent = '';
+    if (!currentLoad?.direct) return;
+    clearTimeout(loadingTimer);
+    playStatus.textContent = '';
+  });
+  video?.addEventListener('waiting', () => {
+    if (currentLoad?.direct && video.currentTime > 0) showVideoLoading(t("正在缓冲…"));
   });
   filters.forEach(button => button.addEventListener('click', () => selectFilter(button.dataset.cinemaFilter)));
   search?.addEventListener('input', event => { if (!event.isComposing) filter(); });

@@ -1,7 +1,7 @@
-mixin cinemaPoster(film, eager)
+mixin cinemaPoster(film, eager, wide)
   .cinema-poster
     if film.cover
-      img(src=url_for(film.cover) alt='' width='240' height='360' loading=eager ? 'eager' : 'lazy' fetchpriority=eager ? 'high' : 'low' decoding='async')
+      img(src=url_for(film.cover) alt='' width=wide ? 320 : 240 height=wide ? 180 : 360 loading=eager ? 'eager' : 'lazy' fetchpriority=eager ? 'high' : 'low' decoding='async')
     else
       span.cinema-poster-mark(aria-hidden='true') ▧
 
@@ -19,4 +19,4 @@ mixin cinemaWatch(film)
 
 mixin cinemaEpisodes(film)
   each episode in film.episodes
-    span(data-cinema-episode=morii_cinema_episode_key(episode) data-kind=episode.kind data-url=url_for(episode.url) data-title=episode.title data-watch-url=episode.watchUrl)
+    span(data-cinema-episode=morii_cinema_episode_key(episode) data-kind=episode.kind data-url=url_for(episode.url) data-title=episode.title data-watch-url=episode.watchUrl || (episode.kind === 'video' && film.episodes.length === 1 && film.watch.length ? url_for(film.watch[0].url) : null))

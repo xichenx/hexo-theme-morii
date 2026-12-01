@@ -6,6 +6,8 @@ include cinema-player.pug
   a.cinema-return(href=url_for('/cinema/') + '#cinema-catalog')
     span.cinema-arrow.cinema-arrow--back(aria-hidden='true')
     = morii_t("返回片单")
+  if film.episodes.length || film.trailer
+    +cinemaPlayer(morii_t("关闭播放器"))
   article.cinema-detail(data-cinema-detail data-type=film.type data-title=film.title data-description=film.description)
     .cinema-detail-cover
       +cinemaPoster(film, true)
@@ -14,26 +16,29 @@ include cinema-player.pug
       h2= film.title
       +cinemaMeta(film)
     .cinema-detail-copy
+      if film.episodes.length
+        .cinema-detail-actions
+          if film.episodes.length > 1
+            button.cinema-quick.cinema-resume(type='button' data-cinema-resume hidden)
+          button.cinema-quick.cinema-play-action(type='button' data-cinema-select aria-pressed='false' hidden)
+            span.cinema-play-icon(aria-hidden='true')
+            = film.episodes.length === 1 ? morii_t("播放正片") : morii_t("查看片源")
+          .cinema-card-data(hidden)
+            +cinemaEpisodes(film)
       if film.review
         .cinema-detail-section
           h3= morii_t("为什么推荐")
           p= film.review
-      .cinema-detail-actions
-        if film.episodes.length
-          button.cinema-quick.cinema-resume(type='button' data-cinema-resume hidden)
-          button.cinema-quick.cinema-play-action(type='button' data-cinema-select aria-pressed='false' hidden)= morii_t("查看片源")
-          .cinema-card-data(hidden)
-            +cinemaEpisodes(film)
-        if film.trailer
-          button.cinema-quick(type='button' data-cinema-trailer data-kind=film.trailer.kind data-url=url_for(film.trailer.url) data-title=film.trailer.title data-watch-url=film.trailer.watchUrl hidden)= morii_t("播放预告片")
-          noscript
-            a(href=url_for(film.trailer.watchUrl || film.trailer.url))= morii_t("播放预告片")
-        if film.watch.length
-          each link in film.watch
-            a.cinema-quick(href=url_for(link.url) target='_blank' rel='noopener noreferrer') #{link.label} #[span.ui-icon.ui-icon--external(aria-hidden='true')]
       if film.description
         .cinema-detail-section
           h3= morii_t("作品简介")
           p= film.description
-  if film.episodes.length || film.trailer
-    +cinemaPlayer(morii_t("关闭播放器"))
+      if film.trailer || film.watch.length
+        .cinema-detail-links
+          if film.trailer
+            button.cinema-text-action(type='button' data-cinema-trailer data-kind=film.trailer.kind data-url=url_for(film.trailer.url) data-title=film.trailer.title data-watch-url=film.trailer.watchUrl hidden)= morii_t("播放预告片")
+            noscript
+              a.cinema-text-action(href=url_for(film.trailer.watchUrl || film.trailer.url))= morii_t("播放预告片")
+          if film.watch.length
+            each link in film.watch
+              a.cinema-text-action(href=url_for(link.url) target='_blank' rel='noopener noreferrer') #{link.label} #[span.ui-icon.ui-icon--external(aria-hidden='true')]
