@@ -1,0 +1,19 @@
+{
+  "name": "morii-usage-dashboard",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "DASHBOARD_ORIGIN": "https://morii-usage-dashboard.YOUR_SUBDOMAIN.workers.dev",
+    "GITHUB_CLIENT_ID": "YOUR_GITHUB_CLIENT_ID",
+    "GITHUB_OWNER_ID": "YOUR_GITHUB_USER_ID",
+    "GITHUB_OWNER_LOGIN": "YOUR_GITHUB_LOGIN"
+  },
+  "rules": [
+    { "type": "Text", "globs": ["**/*.css", "**/*.sql"], "fallthrough": true }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "morii-usage", "database_id": "YOUR_D1_DATABASE_ID" }
+  ]
+}

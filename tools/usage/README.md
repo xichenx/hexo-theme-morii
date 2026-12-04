@@ -36,3 +36,16 @@
 数据表存储站点标识、主题版本、首次和最后上报时间、签名标记、国家或地区代码和构建来源，不保存原始 IP。站点标识在网址已知时可重新计算，应视作去标识化数据。Worker 不提供公开数据查询接口。若站长要求删除，维护者可计算对应站点标识后从 D1 中移除该行。
 
 [Cloudflare D1 部署文档](https://developers.cloudflare.com/d1/get-started/)
+
+## 私有统计看板
+
+看板作为独立 Worker 部署，复用 `morii-usage` 数据库和 `stats.sql` 的只读查询。部署前确认数据库已应用接收服务的迁移。
+
+1. 在 GitHub 注册一个专用于看板的 OAuth App。主页填写看板的生产 HTTPS 地址，授权回调填写该地址加上 `/auth/callback`。
+2. 将 `dashboard/wrangler.example.json` 复制为本地 `dashboard/wrangler.json`，填入原有 D1 ID、生产 HTTPS origin（末尾无斜杠）、GitHub Client ID、管理员的固定数字用户 ID 和用户名。执行 `npx wrangler deploy --config dashboard/wrangler.json`。
+3. 对该 Worker 分别设置 `DASHBOARD_EMAIL`（管理员在 GitHub 已验证的邮箱）、`GITHUB_CLIENT_SECRET` 和 `DASHBOARD_SESSION_KEY`（例如用 `openssl rand -base64 32` 生成）。使用 Cloudflare 的加密 Secret 绑定，生产配置、邮箱和密钥保存在部署环境。
+4. 用指定账号登录检查各项汇总，再验证未登录和不同账号的访问。看板响应禁止缓存，预览 URL 默认关闭。
+
+登录仅请求 `user:email` 权限。Worker 在 GitHub 回调中核对固定用户 ID、用户名及已验证邮箱，登录凭据保存在有效期 1 小时的签名 Cookie 中。GitHub 访问令牌仅在回调期间用于获取身份。
+
+[GitHub OAuth 应用授权流程](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)
