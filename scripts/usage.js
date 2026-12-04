@@ -1,6 +1,6 @@
 'use strict';
 
-const { productionBuild, reportUsage } = require('../scripts/lib/usage.cjs');
+const { productionBuild, reportUsage, isCI } = require('../scripts/lib/usage.cjs');
 
 const env = process.env;
 const endpoint = env.MORII_USAGE_ENDPOINT;
@@ -16,7 +16,8 @@ function report() {
 
 async function send() {
   const { version } = require('../package.json');
-  const result = await reportUsage({ endpoint, token, url: hexo.config.url, version, automatic });
+  const source = isCI(env) ? 'ci' : 'direct';
+  const result = await reportUsage({ endpoint, token, url: hexo.config.url, version, automatic, source });
   if (result === 'reported') hexo.log.info('[Morii usage] Site report accepted.');
   else if (!automatic) hexo.log.warn('[Morii usage] Deployment report skipped. Check the site URL, HTTPS receiver and report token.');
 }

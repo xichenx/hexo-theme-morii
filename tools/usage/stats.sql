@@ -22,3 +22,11 @@ FROM sites
 WHERE first_seen IS NOT NULL
 GROUP BY month_utc
 ORDER BY month_utc DESC;
+
+SELECT COALESCE(report_country, 'unknown') AS country_code,
+       COALESCE(report_source, 'unknown') AS build_source,
+       COUNT(*) AS total_sites,
+       COUNT(CASE WHEN last_seen >= unixepoch('now', '-30 days') THEN 1 END) AS active_sites_30d
+FROM sites
+GROUP BY country_code, build_source
+ORDER BY total_sites DESC, country_code, build_source;

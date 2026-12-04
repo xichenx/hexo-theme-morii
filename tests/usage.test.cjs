@@ -6,7 +6,7 @@ const { EventEmitter } = require('node:events');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const test = require('node:test');
-const { reportUsage, siteId, productionBuild } = require('../scripts/lib/usage.cjs');
+const { reportUsage, siteId, productionBuild, isCI } = require('../scripts/lib/usage.cjs');
 
 const url = 'https://blog.morii-docs.pages.dev/notes/';
 const endpoint = 'https://collector.morii-docs.pages.dev/v1/installations';
@@ -26,17 +26,20 @@ function usageSql(file) {
   return readFileSync(require.resolve('../tools/usage/' + file), 'utf8');
 }
 
-async function sendReport(worker, env, site, version) {
-  const body = JSON.stringify({ siteId: site, version });
+async function sendReport(worker, env, site, version, { country, source } = {}) {
+  const body = JSON.stringify({ siteId: site, version, source });
   const signature = createHmac('sha256', secret).update(site).digest('hex');
-  return worker.fetch(new Request(endpoint, {
+  const request = new Request(endpoint, {
     method: 'POST', body,
     headers: {
       authorization: 'Bearer ' + signature,
       'content-length': String(Buffer.byteLength(body)),
-      'content-type': 'application/json'
+      'content-type': 'application/json',
+      'CF-IPCountry': 'ZZ'
     }
-  }), env);
+  });
+  Object.defineProperty(request, 'cf', { value: { country } });
+  return worker.fetch(request, env);
 }
 
 test('usage schedules automatic reporting only after a configured Hexo deployment', async () => {
@@ -55,10 +58,12 @@ test('usage schedules automatic reporting only after a configured Hexo deploymen
     hexo,
     process: { env: { MORII_USAGE_ENDPOINT: endpoint, MORII_USAGE_TOKEN: token } },
     require: name => name.endsWith('package.json') ? { version } : {
+      isCI,
       reportUsage: async args => {
         assert.equal(args.url, url);
         assert.equal(args.endpoint, endpoint);
         assert.equal(args.token, token);
+        assert.equal(args.source, 'direct');
         requests++;
         return 'reported';
       }
@@ -88,7 +93,7 @@ test('automatic reporting skips previews, failed builds and sites that disable i
     runInNewContext(readFileSync(require.resolve('../scripts/usage.js'), 'utf8'), {
       hexo, process: { env },
       require: name => name.endsWith('package.json') ? { version } : {
-        productionBuild,
+        productionBuild, isCI,
         reportUsage: async data => { sent.push(data); return 'reported'; }
       }
     });
@@ -98,6 +103,7 @@ test('automatic reporting skips previews, failed builds and sites that disable i
   successful.hexo.emit('exit');
   assert.equal(successful.sent.length, 1);
   assert.equal(successful.sent[0].automatic, true);
+  assert.equal(successful.sent[0].source, 'ci');
   const deploy = run();
   deploy.hexo.emit('deployAfter');
   await deploy.hexo.beforeExit();
@@ -125,10 +131,10 @@ test('automatic sender uses the built-in HTTPS endpoint and sends no token', asy
   const fetcher = async (target, options) => {
     assert.equal(target, 'https://morii-usage.xichen-dev.workers.dev/v2/installations');
     assert.deepEqual(options.headers, { 'content-type': 'application/json' });
-    assert.deepEqual(JSON.parse(options.body), { siteId: id, version });
+    assert.deepEqual(JSON.parse(options.body), { siteId: id, version, source: 'ci' });
     return new Response(null, { status: 204 });
   };
-  assert.equal(await reportUsage({ url, version, automatic: true, fetcher }), 'reported');
+  assert.equal(await reportUsage({ url, version, automatic: true, source: 'ci', fetcher }), 'reported');
 });
 
 test('usage IDs identify a site and its mount path, ignoring scheme and URL decorations', () => {
@@ -199,29 +205,31 @@ test('usage migration preserves unknown first reports and counts new sites by UT
   db.prepare('INSERT INTO sites VALUES (?, ?, ?)').run(old, '1.1.3', epoch('2026-11-25T00:00:00Z'));
   db.exec(usageSql('migrations/0001_first_seen.sql'));
   db.exec(usageSql('migrations/0002_signed_reports.sql'));
+  db.exec(usageSql('migrations/0003_report_distribution.sql'));
   const env = {
     MORII_USAGE_SIGNING_KEY: secret,
     DB: { prepare: sql => ({ bind: (...values) => ({ run: () => db.prepare(sql).run(...values) }) }) }
   };
   let clock;
   t.mock.method(Date, 'now', () => clock * 1000);
-  const reportAt = async (site, time, version = '1.2.0') => {
+  const reportAt = async (site, time, version = '1.2.0', metadata) => {
     clock = epoch(time);
-    assert.equal((await sendReport(worker, env, site, version)).status, 204);
+    assert.equal((await sendReport(worker, env, site, version, metadata)).status, 204);
   };
   const read = site => ({ ...db.prepare('SELECT version, first_seen, last_seen FROM sites WHERE site_id = ?').get(site) });
-  await reportAt(old, '2026-11-29T23:59:59Z');
+  assert.deepEqual({ ...db.prepare('SELECT report_country, report_source FROM sites').get() }, { report_country: null, report_source: null });
+  await reportAt(old, '2026-11-29T23:59:59Z', '1.2.0', { country: 'XX', source: 'unrecognized' });
   assert.deepEqual(read(old), { version: '1.2.0', first_seen: null, last_seen: clock });
-  await reportAt(sunday, '2026-11-29T23:59:59Z');
-  await reportAt(monday, '2026-11-30T00:00:00Z');
+  await reportAt(sunday, '2026-11-29T23:59:59Z', '1.2.0', { country: 'CN', source: 'direct' });
+  await reportAt(monday, '2026-11-30T00:00:00Z', '1.2.0', { country: 'CN', source: 'direct' });
   const firstMonday = clock;
-  await reportAt(december, '2026-12-01T00:00:00Z');
-  await reportAt(monday, '2026-12-02T00:00:00Z', '1.2.1');
+  await reportAt(december, '2026-12-01T00:00:00Z', '1.2.0', { country: 'T1', source: 'ci' });
+  await reportAt(monday, '2026-12-02T00:00:00Z', '1.2.1', { country: 'US', source: 'ci' });
   assert.deepEqual(read(monday), { version: '1.2.1', first_seen: firstMonday, last_seen: clock });
   await reportAt(monday, '2026-11-30T01:00:00Z', '1.2.0');
   assert.equal(read(monday).version, '1.2.1');
 
-  const [summary, , weekly, monthly] = usageSql('stats.sql').trim().split(/;\s*(?:\n|$)/);
+  const [summary, , weekly, monthly, distribution] = usageSql('stats.sql').trim().split(/;\s*(?:\n|$)/);
   const rows = sql => db.prepare(sql).all().map(row => ({ ...row }));
   assert.equal(rows(summary)[0].total_sites, 4);
   assert.equal(rows(summary)[0].unknown_first_seen_sites, 1);
@@ -233,6 +241,10 @@ test('usage migration preserves unknown first reports and counts new sites by UT
     { month_utc: '2026-12', new_sites: 1 },
     { month_utc: '2026-11', new_sites: 2 }
   ]);
+  assert.deepEqual(rows(distribution).map(({ country_code, build_source, total_sites }) =>
+    [country_code, build_source, total_sites]), [
+    ['CN', 'direct', 1], ['US', 'ci', 1], ['unknown', 'ci', 1], ['unknown', 'unknown', 1]
+  ]);
 });
 
 test('public reports are write-only and rate-limited, with shared site deduplication', { skip: !DatabaseSync }, async t => {
@@ -242,6 +254,7 @@ test('public reports are write-only and rate-limited, with shared site deduplica
   db.exec(usageSql('schema.sql'));
   db.exec(usageSql('migrations/0001_first_seen.sql'));
   db.exec(usageSql('migrations/0002_signed_reports.sql'));
+  db.exec(usageSql('migrations/0003_report_distribution.sql'));
   let allowed = true;
   const env = {
     MORII_USAGE_SIGNING_KEY: secret,

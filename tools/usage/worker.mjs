@@ -24,7 +24,7 @@ export default {
 
     let payload;
     try { payload = await request.json(); } catch { return response(400); }
-    const { siteId, version } = payload || {};
+    const { siteId, version, source } = payload || {};
     if (typeof siteId !== 'string' || !idPattern.test(siteId) || typeof version !== 'string'
         || version.length > 64 || !versionPattern.test(version)) return response(400);
     if (signed) {
@@ -37,13 +37,16 @@ export default {
       if (!success) return response(429);
     }
 
+    const country = request.cf?.country;
+    const reportCountry = typeof country === 'string' && /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : null;
+    const reportSource = source === 'ci' || source === 'direct' ? source : null;
     const receivedAt = Math.floor(Date.now() / 1000);
-    await env.DB.prepare(`INSERT INTO sites (site_id, version, last_seen, first_seen, signed_report) VALUES (?, ?, ?, ?, ?)
+    await env.DB.prepare(`INSERT INTO sites (site_id, version, last_seen, first_seen, signed_report, report_country, report_source) VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(site_id) DO UPDATE SET version = excluded.version, last_seen = excluded.last_seen,
-        signed_report = excluded.signed_report
+        signed_report = excluded.signed_report, report_country = excluded.report_country, report_source = excluded.report_source
       WHERE excluded.signed_report > sites.signed_report
         OR (excluded.signed_report = sites.signed_report AND excluded.last_seen >= sites.last_seen)`)
-      .bind(siteId, version, receivedAt, receivedAt, Number(signed)).run();
+      .bind(siteId, version, receivedAt, receivedAt, Number(signed), reportCountry, reportSource).run();
     return response(204);
   }
 };

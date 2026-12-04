@@ -30,7 +30,7 @@ npm install hexo-theme-morii hexo-renderer-pug
 
 在博客的 `_config.yml` 里设置 `theme: morii` 和 `language: zh-CN`，再运行 `npx hexo server` 预览。
 
-Morii 默认在部署或 CI 构建成功后上报经散列的站点标识和主题版本。在 `_config.morii.yml` 中设置 `usage.enable: false` 可关闭。
+Morii 默认在部署或 CI 构建成功后上报站点散列标识、主题版本和构建来源。接收端记录构建网络出口的国家或地区代码。在 `_config.morii.yml` 中设置 `usage.enable: false` 可关闭。
 
 ## 使用文档
 

@@ -23,15 +23,19 @@ function siteId(value) {
   return createHash('sha256').update(host + port + path).digest('hex');
 }
 
+function isCI(env) {
+  return env.CI === 'true' || env.CI === '1';
+}
+
 function productionBuild(env) {
-  return (env.CI === 'true' || env.CI === '1')
+  return isCI(env)
     && !['preview', 'development'].includes(env.VERCEL_ENV)
     && (!env.CONTEXT || env.CONTEXT === 'production')
     && !/^pull_request/.test(env.GITHUB_EVENT_NAME || '')
     && !env.GITHUB_HEAD_REF && !env.CI_MERGE_REQUEST_IID;
 }
 
-async function reportUsage({ endpoint, url, version, token, automatic = false, fetcher = globalThis.fetch }) {
+async function reportUsage({ endpoint, url, version, token, automatic = false, source, fetcher = globalThis.fetch }) {
   const receiver = webUrl(automatic ? defaultEndpoint : endpoint);
   const id = siteId(url);
   if (!id || receiver?.protocol !== 'https:' || receiver.search || receiver.hash
@@ -40,11 +44,13 @@ async function reportUsage({ endpoint, url, version, token, automatic = false, f
 
   const headers = { 'content-type': 'application/json' };
   if (!automatic) headers.authorization = 'Bearer ' + token;
+  const payload = { siteId: id, version };
+  if (source === 'ci' || source === 'direct') payload.source = source;
   try {
     const response = await fetcher(receiver.href, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ siteId: id, version }),
+      body: JSON.stringify(payload),
       redirect: 'error',
       signal: AbortSignal.timeout(1500)
     });
@@ -55,4 +61,4 @@ async function reportUsage({ endpoint, url, version, token, automatic = false, f
   }
 }
 
-module.exports = { siteId, reportUsage, productionBuild };
+module.exports = { siteId, reportUsage, productionBuild, isCI };

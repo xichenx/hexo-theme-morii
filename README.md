@@ -30,7 +30,7 @@ npm install hexo-theme-morii hexo-renderer-pug
 
 Set `theme: morii` and `language: en` in the blog’s `_config.yml`, then preview it with `npx hexo server`.
 
-Morii reports a hashed site identifier and the theme version after a deployment or successful CI build. Set `usage.enable: false` in `_config.morii.yml` to opt out.
+Morii reports a hashed site identifier, theme version, and build source after a deployment or successful CI build. The collector records the build connection’s country code. Set `usage.enable: false` in `_config.morii.yml` to opt out.
 
 ## Documentation
 
