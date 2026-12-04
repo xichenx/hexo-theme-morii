@@ -6,7 +6,7 @@ const { EventEmitter } = require('node:events');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const test = require('node:test');
-const { reportUsage, siteId } = require('../scripts/lib/usage.cjs');
+const { reportUsage, siteId, productionBuild } = require('../scripts/lib/usage.cjs');
 
 const url = 'https://blog.morii-docs.pages.dev/notes/';
 const endpoint = 'https://collector.morii-docs.pages.dev/v1/installations';
@@ -69,6 +69,66 @@ test('usage schedules automatic reporting only after a configured Hexo deploymen
   assert.equal(requests, 0);
   await beforeExit();
   assert.equal(requests, 1);
+});
+
+test('automatic reporting skips previews, failed builds and sites that disable it', async () => {
+  const run = ({ env = { CI: 'true' }, cmd = 'generate', args = {}, enable = true } = {}) => {
+    const hexo = new EventEmitter();
+    const sent = [];
+    let manual;
+    hexo.config = { url, deploy: { type: 'git' } };
+    hexo.theme = { config: { usage: { enable } } };
+    hexo.env = { cmd, args };
+    hexo.log = { info() {}, warn() {} };
+    hexo.extend = {
+      console: { register: (name, description, callback) => { manual = callback; } },
+      deployer: { get: () => true },
+      filter: { register: (name, callback) => { hexo.beforeExit = callback; } }
+    };
+    runInNewContext(readFileSync(require.resolve('../scripts/usage.js'), 'utf8'), {
+      hexo, process: { env },
+      require: name => name.endsWith('package.json') ? { version } : {
+        productionBuild,
+        reportUsage: async data => { sent.push(data); return 'reported'; }
+      }
+    });
+    return { hexo, sent, manual };
+  };
+  const successful = run();
+  successful.hexo.emit('exit');
+  assert.equal(successful.sent.length, 1);
+  assert.equal(successful.sent[0].automatic, true);
+  const deploy = run();
+  deploy.hexo.emit('deployAfter');
+  await deploy.hexo.beforeExit();
+  deploy.hexo.emit('exit');
+  assert.equal(deploy.sent.length, 1);
+  for (const options of [
+    { env: {} }, { env: { CI: 'true', GITHUB_EVENT_NAME: 'pull_request_target' } },
+    { env: { CI: 'true', VERCEL_ENV: 'preview' } }, { env: { CI: 'true', CONTEXT: 'deploy-preview' } },
+    { env: { CI: 'true', MORII_USAGE_ENDPOINT: endpoint } }, { args: { watch: true } },
+    { cmd: 'server' }, { enable: false }
+  ]) {
+    const attempt = run(options);
+    attempt.hexo.emit('exit');
+    assert.equal(attempt.sent.length, 0);
+  }
+  const failed = run();
+  failed.hexo.emit('exit', new Error('build failed'));
+  assert.equal(failed.sent.length, 0);
+  const disabled = run({ enable: false });
+  await disabled.manual();
+  assert.equal(disabled.sent.length, 0);
+});
+
+test('automatic sender uses the built-in HTTPS endpoint and sends no token', async () => {
+  const fetcher = async (target, options) => {
+    assert.equal(target, 'https://morii-usage.xichen-dev.workers.dev/v2/installations');
+    assert.deepEqual(options.headers, { 'content-type': 'application/json' });
+    assert.deepEqual(JSON.parse(options.body), { siteId: id, version });
+    return new Response(null, { status: 204 });
+  };
+  assert.equal(await reportUsage({ url, version, automatic: true, fetcher }), 'reported');
 });
 
 test('usage IDs identify a site and its mount path, ignoring scheme and URL decorations', () => {
@@ -138,6 +198,7 @@ test('usage migration preserves unknown first reports and counts new sites by UT
   db.exec(usageSql('schema.sql'));
   db.prepare('INSERT INTO sites VALUES (?, ?, ?)').run(old, '1.1.3', epoch('2026-11-25T00:00:00Z'));
   db.exec(usageSql('migrations/0001_first_seen.sql'));
+  db.exec(usageSql('migrations/0002_signed_reports.sql'));
   const env = {
     MORII_USAGE_SIGNING_KEY: secret,
     DB: { prepare: sql => ({ bind: (...values) => ({ run: () => db.prepare(sql).run(...values) }) }) }
@@ -171,5 +232,46 @@ test('usage migration preserves unknown first reports and counts new sites by UT
   assert.deepEqual(rows(monthly), [
     { month_utc: '2026-12', new_sites: 1 },
     { month_utc: '2026-11', new_sites: 2 }
+  ]);
+});
+
+test('public reports are write-only and rate-limited, with shared site deduplication', { skip: !DatabaseSync }, async t => {
+  const { default: worker } = await import('../tools/usage/worker.mjs');
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(usageSql('schema.sql'));
+  db.exec(usageSql('migrations/0001_first_seen.sql'));
+  db.exec(usageSql('migrations/0002_signed_reports.sql'));
+  let allowed = true;
+  const env = {
+    MORII_USAGE_SIGNING_KEY: secret,
+    USAGE_RATE_LIMITER: { limit: ({ key }) => {
+      assert.equal(key, '192.0.2.10');
+      return { success: allowed };
+    } },
+    DB: { prepare: sql => ({ bind: (...values) => ({ run: () => db.prepare(sql).run(...values) }) }) }
+  };
+  const publicEndpoint = endpoint.replace('/v1/', '/v2/');
+  const send = (siteId, version, bindings = env) => {
+    const body = JSON.stringify({ siteId, version });
+    return worker.fetch(new Request(publicEndpoint, {
+      method: 'POST', body,
+      headers: { 'content-length': String(Buffer.byteLength(body)), 'content-type': 'application/json', 'CF-Connecting-IP': '192.0.2.10' }
+    }), bindings);
+  };
+  assert.equal((await worker.fetch(new Request(publicEndpoint), env)).status, 405);
+  assert.equal((await send(id, '1.1.5', { ...env, USAGE_RATE_LIMITER: undefined })).status, 503);
+  allowed = false;
+  assert.equal((await send(id, '1.1.5')).status, 429);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM sites').get().n, 0);
+  allowed = true;
+  assert.equal((await send(id, '1.1.5')).status, 204);
+  const firstSeen = db.prepare('SELECT first_seen FROM sites').get().first_seen;
+  assert.equal((await send(id, '1.1.6')).status, 204);
+  assert.equal(db.prepare('SELECT version FROM sites').get().version, '1.1.6');
+  assert.equal((await sendReport(worker, env, id, '1.1.7')).status, 204);
+  assert.equal((await send(id, '9.9.9')).status, 204);
+  assert.deepEqual(db.prepare('SELECT version, first_seen, signed_report FROM sites').all().map(row => ({ ...row })), [
+    { version: '1.1.7', first_seen: firstSeen, signed_report: 1 }
   ]);
 });

@@ -13,7 +13,9 @@ const response = status => new Response(null, { status, headers: { 'cache-contro
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/v1/installations') return response(404);
+    const path = new URL(request.url).pathname;
+    const signed = path === '/v1/installations';
+    if (!signed && path !== '/v2/installations') return response(404);
     if (request.method !== 'POST') return response(405);
     const length = Number(request.headers.get('content-length'));
     if (!Number.isInteger(length) || length < 1 || length > 512) return response(400);
@@ -25,14 +27,23 @@ export default {
     const { siteId, version } = payload || {};
     if (typeof siteId !== 'string' || !idPattern.test(siteId) || typeof version !== 'string'
         || version.length > 64 || !versionPattern.test(version)) return response(400);
-    const token = (request.headers.get('authorization') || '').match(/^Bearer ([a-f0-9]{64})$/)?.[1];
-    if (!token || !await authorized(env.MORII_USAGE_SIGNING_KEY, siteId, token)) return response(401);
+    if (signed) {
+      const token = (request.headers.get('authorization') || '').match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+      if (!token || !await authorized(env.MORII_USAGE_SIGNING_KEY, siteId, token)) return response(401);
+    } else {
+      const ip = request.headers.get('CF-Connecting-IP');
+      if (!env.USAGE_RATE_LIMITER || !ip) return response(503);
+      const { success } = await env.USAGE_RATE_LIMITER.limit({ key: ip });
+      if (!success) return response(429);
+    }
 
     const receivedAt = Math.floor(Date.now() / 1000);
-    await env.DB.prepare(`INSERT INTO sites (site_id, version, last_seen, first_seen) VALUES (?, ?, ?, ?)
-      ON CONFLICT(site_id) DO UPDATE SET version = excluded.version, last_seen = excluded.last_seen
-      WHERE excluded.last_seen >= sites.last_seen`)
-      .bind(siteId, version, receivedAt, receivedAt).run();
+    await env.DB.prepare(`INSERT INTO sites (site_id, version, last_seen, first_seen, signed_report) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(site_id) DO UPDATE SET version = excluded.version, last_seen = excluded.last_seen,
+        signed_report = excluded.signed_report
+      WHERE excluded.signed_report > sites.signed_report
+        OR (excluded.signed_report = sites.signed_report AND excluded.last_seen >= sites.last_seen)`)
+      .bind(siteId, version, receivedAt, receivedAt, Number(signed)).run();
     return response(204);
   }
 };
