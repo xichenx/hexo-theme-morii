@@ -27,32 +27,74 @@ function count(value) {
   return numbers.format(value || 0);
 }
 
-function distribution(rows, label) {
-  if (!rows.length) return '<p class="empty">暂无站点记录。</p>';
-  return `<table>
+const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
+const timeLabel = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  hourCycle: 'h23', timeZone: 'Asia/Shanghai'
+});
+
+function share(part, whole) {
+  return whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0;
+}
+
+function distribution(rows, label, total, kind) {
+  if (!rows.length) return '<p class="empty">暂无站点记录</p>';
+  return `<table class="ranking ${kind}">
     <thead><tr><th scope="col">${label}</th><th scope="col">累计</th><th scope="col">近 30 天</th></tr></thead>
-    <tbody>${rows.map(row => `<tr><th scope="row">${escapeHtml(row.label)}${row.detail ? `<span class="detail">${escapeHtml(row.detail)}</span>` : ''}</th><td>${count(row.total_sites)}</td><td>${count(row.active_sites_30d)}</td></tr>`).join('')}</tbody>
+    <tbody>${rows.map((row, index) => {
+      const portion = share(row.total_sites, total);
+      return `<tr>
+        <th scope="row">
+          <span class="rank-label">${escapeHtml(row.label)}${row.detail ? ` <span class="source">${escapeHtml(row.detail)}</span>` : ''}</span>
+          <span class="rank-track" aria-hidden="true"><span style="--share:${portion * 100}%;--tone:${kind === 'versions' ? Math.min(index, 4) : 0}"></span></span>
+          <span class="sr-only">占累计站点 ${percent.format(portion)}</span>
+        </th>
+        <td>${count(row.total_sites)}</td><td>${count(row.active_sites_30d)}</td>
+      </tr>`;
+    }).join('')}</tbody>
   </table>`;
 }
 
 function regionLabel(code) {
-  return code === 'unknown' ? '未知地区' : countries.of(code);
+  return /^[A-Z]{2}$/.test(code) ? countries.of(code) : '未知地区';
 }
 
-function trend(rows, period) {
-  if (!rows.length) return '<p class="empty">暂无带首次上报时间的记录。</p>';
-  const recent = rows.slice(0, 12).reverse();
-  const max = Math.max(1, ...recent.map(row => row.new_sites));
-  return `<ol class="chart" aria-label="新增站点趋势">${recent.map(row => {
-    const date = period === 'month' ? row.month_utc : row.week_start_utc;
-    return `<li><time datetime="${escapeHtml(date)}">${escapeHtml(date)}</time><meter min="0" max="${max}" value="${row.new_sites}" aria-hidden="true"></meter><span>${count(row.new_sites)}<span class="sr-only"> 个站点</span></span></li>`;
-  }).join('')}</ol>`;
+function trend(rows, period, currentDate) {
+  const monthly = period === 'month';
+  const periods = monthly ? 6 : 8;
+  const day = new Date(currentDate);
+  day.setUTCHours(0, 0, 0, 0);
+  if (monthly) day.setUTCDate(1);
+  else day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
+  const values = new Map(rows.map(row => [monthly ? row.month_utc : row.week_start_utc, row.new_sites]));
+  const points = [];
+  for (let i = 0; i < periods; i++) {
+    const date = day.toISOString().slice(0, monthly ? 7 : 10);
+    points.unshift({ date, value: values.get(date) || 0 });
+    if (monthly) day.setUTCMonth(day.getUTCMonth() - 1);
+    else day.setUTCDate(day.getUTCDate() - 7);
+  }
+  const max = Math.max(0, ...points.map(point => point.value));
+  if (!max) {
+    const message = rows.length ? '这段时间没有新站点' : '暂无带首次上报时间的记录';
+    return `<div class="chart-empty"><span aria-hidden="true"></span><p>${message}</p></div>`;
+  }
+  return `<ol class="chart ${monthly ? 'chart-month' : 'chart-week'}" aria-label="按${monthly ? '月' : '周'}新增站点">${points.map(({ date, value }, index) => `<li>
+    <div class="chart-plot">
+      <span class="bar ${index === points.length - 1 ? 'current' : ''}" style="--height:${share(value, max) * 100}%">
+        <span class="bar-value">${count(value)}<span class="sr-only"> 个站点</span></span>
+      </span>
+    </div>
+    <time datetime="${date}"><span class="sr-only">${date}</span>${monthly
+      ? `<span class="date-wide" aria-hidden="true">${date.replace('-', '.')}</span><span class="date-short" aria-hidden="true">${Number(date.slice(5))}月</span>`
+      : `<span aria-hidden="true">${date.slice(5).replace('-', '/')}</span>`}</time>
+  </li>`).join('')}</ol>`;
 }
 
 function render(css, summary, versions, timeSeries, regions, period) {
-  const updated = new Intl.DateTimeFormat('zh-CN', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai'
-  }).format(new Date());
+  const now = new Date();
+  const total = summary.total_sites;
+  const active = summary.active_sites_30d;
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -60,41 +102,56 @@ function render(css, summary, versions, timeSeries, regions, period) {
 <title>Morii 使用统计</title><style>${css}</style>
 </head>
 <body>
-<main>
-  <header class="heading">
-    <h1>Morii 使用统计</h1>
-    <form action="/auth/logout" method="post"><button>退出登录</button></form>
-    <p>查询于 ${updated}（北京时间）</p>
-  </header>
-  <dl class="metrics">
-    <div><dt>累计站点</dt><dd>${count(summary.total_sites)}</dd></div>
-    <div><dt>近 30 天活跃</dt><dd>${count(summary.active_sites_30d)}</dd></div>
-  </dl>
-  <section class="panel">
-    <div class="section-heading">
-      <h2>新增趋势</h2>
-      <nav aria-label="新增统计周期">
-        <a href="?period=week"${period === 'week' ? ' aria-current="page"' : ''}>按周</a>
-        <a href="?period=month"${period === 'month' ? ' aria-current="page"' : ''}>按月</a>
-      </nav>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span><strong>Morii</strong><small>统计后台</small></span>
+    </a>
+    <nav class="side-nav" aria-label="看板导航">
+      <a href="#overview">数据概览</a>
+      <a href="#growth">新增趋势</a>
+      <a href="#versions">版本分布</a>
+      <a href="#regions">地区分布</a>
+    </nav>
+    <form class="logout" action="/auth/logout" method="post"><button>退出登录</button></form>
+  </aside>
+  <main id="overview">
+    <header class="heading">
+      <div><h1>主题使用概览</h1><p>按站点去重，查看 Morii 的使用情况。</p></div>
+      <p class="timestamp"><time datetime="${now.toISOString()}">${timeLabel.format(now)}</time> <span>北京时间</span></p>
+    </header>
+    <dl class="metrics">
+      <div><dt>累计站点</dt><dd>${count(total)}</dd><dd class="metric-note">独立站点总数</dd></div>
+      <div><dt>近 30 天活跃</dt><dd>${count(active)}</dd><dd class="metric-note">占累计站点 ${total ? percent.format(share(active, total)) : '–'}</dd></div>
+      <div><dt>已上报版本</dt><dd>${count(versions.length)}</dd><dd class="metric-note">按最新版本统计</dd></div>
+    </dl>
+    <section class="panel growth" id="growth">
+      <div class="section-heading">
+        <div><h2>新增趋势</h2><p>最近 ${period === 'month' ? '6 个月' : '8 周'} · 按首次上报时间统计（UTC）</p></div>
+        <nav class="switch" aria-label="新增统计周期">
+          <a href="?period=week#growth"${period === 'week' ? ' aria-current="page"' : ''}>按周</a>
+          <a href="?period=month#growth"${period === 'month' ? ' aria-current="page"' : ''}>按月</a>
+        </nav>
+      </div>
+      ${trend(timeSeries, period, now)}
+      ${summary.unknown_first_seen_sites ? `<p class="note">有 ${count(summary.unknown_first_seen_sites)} 个站点的首次上报时间未知，未计入趋势。</p>` : ''}
+    </section>
+    <div class="distributions">
+      <section class="panel" id="versions">
+        <div class="section-heading"><div><h2>版本分布</h2><p>各版本站点数及活跃情况</p></div></div>
+        ${distribution(versions.map(row => ({ ...row, label: row.version })), '版本', total, 'versions')}
+      </section>
+      <section class="panel" id="regions">
+        <div class="section-heading"><div><h2>地区分布</h2><p>按最近上报的网络出口和来源分组</p></div></div>
+        ${distribution(regions.map(row => ({
+          ...row, label: regionLabel(row.country_code), detail: sourceNames.get(row.build_source) || '未知'
+        })), '国家或地区', total, 'regions')}
+        <p class="note">CI 地区通常对应构建机所在地区。</p>
+      </section>
     </div>
-    ${trend(timeSeries, period)}
-    <p class="note">按首次上报时间统计，使用 UTC。首次上报时间未知的站点有 ${count(summary.unknown_first_seen_sites)} 个。</p>
-  </section>
-  <div class="distributions">
-    <section class="panel">
-      <h2>主题版本</h2>
-      ${distribution(versions.map(row => ({ ...row, label: row.version })), '版本')}
-    </section>
-    <section class="panel">
-      <h2>上报地区</h2>
-      ${distribution(regions.map(row => ({
-        ...row, label: regionLabel(row.country_code), detail: sourceNames.get(row.build_source) || '未知'
-      })), '国家或地区 / 来源')}
-      <p class="note">地区按最近一次上报的网络出口统计。CI 上报通常显示构建机所在地区。</p>
-    </section>
-  </div>
-</main>
+  </main>
+</div>
 </body></html>`;
 }
 

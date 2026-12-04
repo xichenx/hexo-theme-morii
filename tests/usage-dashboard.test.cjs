@@ -90,6 +90,11 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
   const { createDashboard } = await import('../tools/usage/dashboard/dashboard.mjs');
   const sql = await readFile(join(__dirname, '../tools/usage/stats.sql'), 'utf8');
   let periodColumn = 'week_start_utc';
+  const today = new Date();
+  const monday = new Date(today);
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  const week = monday.toISOString().slice(0, 10);
+  const month = today.toISOString().slice(0, 7);
   const DB = {
     prepare: sql => sql,
     async batch(queries) {
@@ -99,7 +104,7 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
       return [
         [{ total_sites: 2, active_sites_30d: 1, unknown_first_seen_sites: 1 }],
         [{ version: '<script>', total_sites: 2, active_sites_30d: 1 }],
-        [{ [periodColumn]: periodColumn === 'month_utc' ? '2026-12' : '2026-11-30', new_sites: 1 }],
+        [{ [periodColumn]: periodColumn === 'month_utc' ? month : week, new_sites: 1 }],
         [{ country_code: 'US', build_source: 'ci', total_sites: 2, active_sites_30d: 1 }]
       ].map(results => ({ results }));
     }
@@ -120,15 +125,17 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
   assert.equal(login.headers.get('location'), '/');
   assert.match(login.headers.getSetCookie().find(value => value.startsWith('__Host-morii-session=')), /Secure; HttpOnly; SameSite=Lax; Max-Age=3600/);
   const headers = { cookie: cookie(login, '__Host-morii-session') };
-  for (const [period, column, date] of [['week', 'week_start_utc', '2026-11-30'], ['month', 'month_utc', '2026-12']]) {
+  for (const [period, column, date] of [['week', 'week_start_utc', week], ['month', 'month_utc', month]]) {
     periodColumn = column;
     const res = await app.fetch(new Request(`${origin}/?period=${period}`, { headers }), { ...env, DB });
     assert.equal(res.status, 200);
     assert.match(res.headers.get('cache-control'), /no-store/);
     const html = await res.text();
-    for (const label of ['累计站点</dt><dd>2', '近 30 天活跃</dt><dd>1', date, '美国', 'CI 构建', '&lt;script&gt;']) {
+    for (const label of ['累计站点</dt><dd>2', '近 30 天活跃</dt><dd>1', `datetime="${date}"`, '累计站点 50%', '美国', 'CI 构建', '&lt;script&gt;']) {
       assert.ok(html.includes(label), label);
     }
+    assert.equal((html.match(/class="chart-plot"/g) || []).length, period === 'month' ? 6 : 8);
+    assert.match(html, /--height:0%/);
     assert.doesNotMatch(html, /<script>/);
   }
   assert.equal((await app.fetch(new Request(origin, { headers }), { ...env, GITHUB_OWNER_ID: '999' })).status, 401);
