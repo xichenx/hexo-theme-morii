@@ -8,7 +8,7 @@ const securityHeaders = {
 
 const numbers = new Intl.NumberFormat('zh-CN');
 const countries = new Intl.DisplayNames(['zh-CN'], { type: 'region' });
-const sourceNames = new Map([['ci', 'CI 构建'], ['direct', '直接上报'], ['unknown', '未知']]);
+const sourceNames = new Map([['ci', 'CI 构建'], ['direct', '直接上报']]);
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -55,8 +55,43 @@ function distribution(rows, label, total, kind) {
   </table>`;
 }
 
-function regionLabel(code) {
-  return /^[A-Z]{2}$/.test(code) ? countries.of(code) : '未知地区';
+function regionDistribution(rows, total) {
+  if (!rows.length) return '<p class="empty">暂无站点记录</p>';
+  const recorded = [];
+  const missing = [];
+
+  for (const row of rows) {
+    const detail = sourceNames.get(row.build_source);
+    const code = row.country_code;
+    if (/^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'ZZ') {
+      recorded.push({ ...row, label: countries.of(code), detail: detail || '来源未记录' });
+    } else {
+      missing.push({ ...row, label: detail || '来源未记录' });
+    }
+  }
+
+  const ranking = recorded.length
+    ? distribution(recorded, '国家或地区', total, 'regions')
+    : '<p class="empty">目前还没有可用于地区排行的记录。</p>';
+  if (!missing.length) return ranking;
+
+  let missingTotal = 0;
+  let missingActive = 0;
+  for (const row of missing) {
+    missingTotal += row.total_sites;
+    missingActive += row.active_sites_30d;
+  }
+  const sources = missing.length > 1 ? `<details>
+    <summary>查看上报来源</summary>
+    ${distribution(missing, '上报来源', total, 'regions')}
+  </details>` : '';
+  const singleSource = missing.length === 1 && sourceNames.get(missing[0].build_source);
+  return `${ranking}
+    <div class="region-missing">
+      <p><strong>地区未记录</strong>${singleSource ? ` <span class="source">${singleSource}</span>` : ''}</p>
+      <p>累计 ${count(missingTotal)} 个站点 · 近 30 天活跃 ${count(missingActive)} 个</p>
+      ${sources}
+    </div>`;
 }
 
 function trend(rows, period, currentDate) {
@@ -143,11 +178,9 @@ function render(css, summary, versions, timeSeries, regions, period) {
         ${distribution(versions.map(row => ({ ...row, label: row.version })), '版本', total, 'versions')}
       </section>
       <section class="panel" id="regions">
-        <div class="section-heading"><div><h2>地区分布</h2><p>按最近上报的网络出口和来源分组</p></div></div>
-        ${distribution(regions.map(row => ({
-          ...row, label: regionLabel(row.country_code), detail: sourceNames.get(row.build_source) || '未知'
-        })), '国家或地区', total, 'regions')}
-        <p class="note">CI 地区通常对应构建机所在地区。</p>
+        <div class="section-heading"><div><h2>地区分布</h2><p>按已识别的上报网络出口分组，优先采用直接上报</p></div></div>
+        ${regionDistribution(regions, total)}
+        <p class="note">CI 地区反映构建机的网络出口。识别失败时沿用已有地区。</p>
       </section>
     </div>
   </main>

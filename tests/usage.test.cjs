@@ -206,6 +206,7 @@ test('usage migration preserves unknown first reports and counts new sites by UT
   db.exec(usageSql('migrations/0001_first_seen.sql'));
   db.exec(usageSql('migrations/0002_signed_reports.sql'));
   db.exec(usageSql('migrations/0003_report_distribution.sql'));
+  db.exec(usageSql('migrations/0004_report_country_source.sql'));
   const env = {
     MORII_USAGE_SIGNING_KEY: secret,
     DB: { prepare: sql => ({ bind: (...values) => ({ run: () => db.prepare(sql).run(...values) }) }) }
@@ -243,8 +244,43 @@ test('usage migration preserves unknown first reports and counts new sites by UT
   ]);
   assert.deepEqual(rows(distribution).map(({ country_code, build_source, total_sites }) =>
     [country_code, build_source, total_sites]), [
-    ['CN', 'direct', 1], ['US', 'ci', 1], ['unknown', 'ci', 1], ['unknown', 'unknown', 1]
+    ['CN', 'direct', 2], ['unknown', 'ci', 1], ['unknown', 'unknown', 1]
   ]);
+});
+
+test('a recognized direct region outranks CI and survives reports with no usable country', { skip: !DatabaseSync }, async t => {
+  const { default: worker } = await import('../tools/usage/worker.mjs');
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(usageSql('schema.sql'));
+  db.exec(usageSql('migrations/0001_first_seen.sql'));
+  db.exec(usageSql('migrations/0002_signed_reports.sql'));
+  db.exec(usageSql('migrations/0003_report_distribution.sql'));
+  db.prepare('INSERT INTO sites (site_id, version, last_seen, signed_report, report_country, report_source) VALUES (?, ?, ?, 1, ?, ?)').run(id, version, 10, 'US', 'ci');
+  db.exec(usageSql('migrations/0004_report_country_source.sql'));
+  const read = () => ({ ...db.prepare('SELECT preferred_report_country AS report_country, preferred_report_country_source AS report_country_source, report_source, last_seen FROM sites WHERE site_id = ?').get(id) });
+  assert.deepEqual(read(), { report_country: 'US', report_country_source: 'ci', report_source: 'ci', last_seen: 10 });
+  const env = {
+    MORII_USAGE_SIGNING_KEY: secret,
+    DB: { prepare: sql => ({ bind: (...values) => ({ run: () => db.prepare(sql).run(...values) }) }) }
+  };
+  let timestamp = 10;
+  t.mock.method(Date, 'now', () => ++timestamp * 1000);
+  for (const [country, source, expectedCountry, expectedCountrySource] of [
+    ['ZZ', 'direct', 'US', 'ci'],
+    ['DE', 'ci', 'DE', 'ci'],
+    ['CN', 'direct', 'CN', 'direct'],
+    ['US', 'ci', 'CN', 'direct'],
+    [undefined, 'direct', 'CN', 'direct'],
+    ['GB', undefined, 'CN', 'direct'],
+    ['JP', 'direct', 'JP', 'direct']
+  ]) {
+    assert.equal((await sendReport(worker, env, id, version, { country, source })).status, 204);
+    assert.deepEqual(read(), {
+      report_country: expectedCountry, report_country_source: expectedCountrySource,
+      report_source: source ?? null, last_seen: timestamp
+    });
+  }
 });
 
 test('public reports are write-only and rate-limited, with shared site deduplication', { skip: !DatabaseSync }, async t => {
@@ -255,6 +291,7 @@ test('public reports are write-only and rate-limited, with shared site deduplica
   db.exec(usageSql('migrations/0001_first_seen.sql'));
   db.exec(usageSql('migrations/0002_signed_reports.sql'));
   db.exec(usageSql('migrations/0003_report_distribution.sql'));
+  db.exec(usageSql('migrations/0004_report_country_source.sql'));
   let allowed = true;
   const env = {
     MORII_USAGE_SIGNING_KEY: secret,

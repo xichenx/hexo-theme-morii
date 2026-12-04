@@ -145,3 +145,41 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
   assert.equal(logout.status, 303);
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
 });
+
+test('region ranking retains source detail and reports missing regions separately', async () => {
+  const { createDashboard } = await import('../tools/usage/dashboard/dashboard.mjs');
+  const sql = await readFile(join(__dirname, '../tools/usage/stats.sql'), 'utf8');
+  const app = createDashboard(sql, '');
+  const missing = [{ country_code: 'unknown', build_source: 'unknown', total_sites: 2, active_sites_30d: 1 }];
+  const mixed = [
+    { country_code: 'US', build_source: 'unknown', total_sites: 3, active_sites_30d: 2 },
+    ...missing,
+    { country_code: 'unknown', build_source: 'ci', total_sites: 1, active_sites_30d: 1 }
+  ];
+  async function renderRegions(rows) {
+    const DB = {
+      prepare: query => query,
+      batch: async () => [
+        [{ total_sites: rows.reduce((total, row) => total + row.total_sites, 0) }],
+        [],
+        [],
+        rows
+      ].map(results => ({ results }))
+    };
+    const response = await app.fetch(new Request(origin), { DB });
+    assert.equal(response.status, 200);
+    return (await response.text()).split('id="regions"')[1];
+  }
+  const mixedHtml = await renderRegions(mixed);
+  const [ranking, missingSummary] = mixedHtml.split('class="region-missing"');
+  assert.match(ranking, /美国 <span class="source">来源未记录/);
+  assert.match(ranking, /占累计站点 50%/);
+  assert.match(missingSummary, /累计 3 个站点 · 近 30 天活跃 2 个/);
+  assert.match(missingSummary, /查看上报来源/);
+  assert.match(missingSummary, /CI 构建/);
+  const allMissing = await renderRegions(missing);
+  assert.match(allMissing, /没有可用于地区排行的记录/);
+  assert.match(allMissing, /累计 2 个站点 · 近 30 天活跃 1 个/);
+  assert.doesNotMatch(allMissing, /<table/);
+  assert.doesNotMatch(await renderRegions(mixed.slice(0, 1)), /region-missing/);
+});
