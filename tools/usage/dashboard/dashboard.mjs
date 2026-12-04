@@ -7,7 +7,6 @@ const securityHeaders = {
 };
 
 const numbers = new Intl.NumberFormat('zh-CN');
-const countries = new Intl.DisplayNames(['zh-CN'], { type: 'region' });
 const sourceNames = new Map([['ci', 'CI 构建'], ['direct', '直接上报']]);
 
 function escapeHtml(value) {
@@ -45,7 +44,7 @@ function distribution(rows, label, total, kind) {
       const portion = share(row.total_sites, total);
       return `<tr>
         <th scope="row">
-          <span class="rank-label">${escapeHtml(row.label)}${row.detail ? ` <span class="source">${escapeHtml(row.detail)}</span>` : ''}</span>
+          <span class="rank-label">${escapeHtml(row.label)}</span>
           <span class="rank-track" aria-hidden="true"><span style="--share:${portion * 100}%;--tone:${kind === 'versions' ? Math.min(index, 4) : 0}"></span></span>
           <span class="sr-only">占累计站点 ${percent.format(portion)}</span>
         </th>
@@ -53,45 +52,6 @@ function distribution(rows, label, total, kind) {
       </tr>`;
     }).join('')}</tbody>
   </table>`;
-}
-
-function regionDistribution(rows, total) {
-  if (!rows.length) return '<p class="empty">暂无站点记录</p>';
-  const recorded = [];
-  const missing = [];
-
-  for (const row of rows) {
-    const detail = sourceNames.get(row.build_source);
-    const code = row.country_code;
-    if (/^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'ZZ') {
-      recorded.push({ ...row, label: countries.of(code), detail: detail || '来源未记录' });
-    } else {
-      missing.push({ ...row, label: detail || '来源未记录' });
-    }
-  }
-
-  const ranking = recorded.length
-    ? distribution(recorded, '国家或地区', total, 'regions')
-    : '<p class="empty">目前还没有可用于地区排行的记录。</p>';
-  if (!missing.length) return ranking;
-
-  let missingTotal = 0;
-  let missingActive = 0;
-  for (const row of missing) {
-    missingTotal += row.total_sites;
-    missingActive += row.active_sites_30d;
-  }
-  const sources = missing.length > 1 ? `<details>
-    <summary>查看上报来源</summary>
-    ${distribution(missing, '上报来源', total, 'regions')}
-  </details>` : '';
-  const singleSource = missing.length === 1 && sourceNames.get(missing[0].build_source);
-  return `${ranking}
-    <div class="region-missing">
-      <p><strong>地区未记录</strong>${singleSource ? ` <span class="source">${singleSource}</span>` : ''}</p>
-      <p>累计 ${count(missingTotal)} 个站点 · 近 30 天活跃 ${count(missingActive)} 个</p>
-      ${sources}
-    </div>`;
 }
 
 function trend(rows, period, currentDate) {
@@ -126,7 +86,7 @@ function trend(rows, period, currentDate) {
   </li>`).join('')}</ol>`;
 }
 
-function render(css, summary, versions, timeSeries, regions, period) {
+function render(css, summary, versions, timeSeries, sources, period) {
   const now = new Date();
   const total = summary.total_sites;
   const active = summary.active_sites_30d;
@@ -147,7 +107,7 @@ function render(css, summary, versions, timeSeries, regions, period) {
       <a href="#overview">数据概览</a>
       <a href="#growth">新增趋势</a>
       <a href="#versions">版本分布</a>
-      <a href="#regions">地区分布</a>
+      <a href="#sources">上报来源</a>
     </nav>
     <form class="logout" action="/auth/logout" method="post"><button>退出登录</button></form>
   </aside>
@@ -177,10 +137,10 @@ function render(css, summary, versions, timeSeries, regions, period) {
         <div class="section-heading"><div><h2>版本分布</h2><p>各版本站点数及活跃情况</p></div></div>
         ${distribution(versions.map(row => ({ ...row, label: row.version })), '版本', total, 'versions')}
       </section>
-      <section class="panel" id="regions">
-        <div class="section-heading"><div><h2>地区分布</h2><p>按已识别的上报网络出口分组，优先采用直接上报</p></div></div>
-        ${regionDistribution(regions, total)}
-        <p class="note">CI 地区反映构建机的网络出口。识别失败时沿用已有地区。</p>
+      <section class="panel" id="sources">
+        <div class="section-heading"><div><h2>上报来源</h2><p>按站点最近一次上报方式统计</p></div></div>
+        ${distribution(sources.map(row => ({ ...row, label: sourceNames.get(row.build_source) || '来源未记录' })),
+          '上报方式', total, 'sources')}
       </section>
     </div>
   </main>
@@ -198,8 +158,8 @@ export function createDashboard(statsSql, css) {
       const period = url.searchParams.get('period') === 'month' ? 'month' : 'week';
       try {
         const queries = [0, 1, period === 'month' ? 3 : 2, 4];
-        const [summary, versions, timeSeries, regions] = await env.DB.batch(queries.map(index => env.DB.prepare(statements[index])));
-        return response(render(css, summary.results[0], versions.results, timeSeries.results, regions.results, period), 200, 'text/html');
+        const [summary, versions, timeSeries, sources] = await env.DB.batch(queries.map(index => env.DB.prepare(statements[index])));
+        return response(render(css, summary.results[0], versions.results, timeSeries.results, sources.results, period), 200, 'text/html');
       } catch {
         return response('暂时无法读取统计，请刷新重试。', 503);
       }

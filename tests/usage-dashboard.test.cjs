@@ -99,13 +99,13 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
     prepare: sql => sql,
     async batch(queries) {
       assert.equal(queries.length, 4);
-      assert.ok(queries.every(query => query.startsWith('SELECT')));
+      assert.ok(queries.every(query => query.startsWith('SELECT') && !query.includes('country')));
       assert.match(queries[2], new RegExp(periodColumn));
       return [
         [{ total_sites: 2, active_sites_30d: 1, unknown_first_seen_sites: 1 }],
         [{ version: '<script>', total_sites: 2, active_sites_30d: 1 }],
         [{ [periodColumn]: periodColumn === 'month_utc' ? month : week, new_sites: 1 }],
-        [{ country_code: 'US', build_source: 'ci', total_sites: 2, active_sites_30d: 1 }]
+        [{ build_source: 'ci', total_sites: 1, active_sites_30d: 1 }, { build_source: 'unknown', total_sites: 1, active_sites_30d: 0 }]
       ].map(results => ({ results }));
     }
   };
@@ -131,12 +131,12 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
     assert.equal(res.status, 200);
     assert.match(res.headers.get('cache-control'), /no-store/);
     const html = await res.text();
-    for (const label of ['累计站点</dt><dd>2', '近 30 天活跃</dt><dd>1', `datetime="${date}"`, '累计站点 50%', '美国', 'CI 构建', '&lt;script&gt;']) {
+    for (const label of ['累计站点</dt><dd>2', '近 30 天活跃</dt><dd>1', `datetime="${date}"`, '累计站点 50%', '上报来源', 'CI 构建', '来源未记录', '&lt;script&gt;']) {
       assert.ok(html.includes(label), label);
     }
     assert.equal((html.match(/class="chart-plot"/g) || []).length, period === 'month' ? 6 : 8);
     assert.match(html, /--height:0%/);
-    assert.doesNotMatch(html, /<script>/);
+    assert.doesNotMatch(html, /<script>|地区分布/);
   }
   assert.equal((await app.fetch(new Request(origin, { headers }), { ...env, GITHUB_OWNER_ID: '999' })).status, 401);
   const deniedLogout = await app.fetch(new Request(origin + '/auth/logout', { method: 'POST', headers }), env);
@@ -144,42 +144,4 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
   const logout = await app.fetch(new Request(origin + '/auth/logout', { method: 'POST', headers: { ...headers, origin } }), env);
   assert.equal(logout.status, 303);
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
-});
-
-test('region ranking retains source detail and reports missing regions separately', async () => {
-  const { createDashboard } = await import('../tools/usage/dashboard/dashboard.mjs');
-  const sql = await readFile(join(__dirname, '../tools/usage/stats.sql'), 'utf8');
-  const app = createDashboard(sql, '');
-  const missing = [{ country_code: 'unknown', build_source: 'unknown', total_sites: 2, active_sites_30d: 1 }];
-  const mixed = [
-    { country_code: 'US', build_source: 'unknown', total_sites: 3, active_sites_30d: 2 },
-    ...missing,
-    { country_code: 'unknown', build_source: 'ci', total_sites: 1, active_sites_30d: 1 }
-  ];
-  async function renderRegions(rows) {
-    const DB = {
-      prepare: query => query,
-      batch: async () => [
-        [{ total_sites: rows.reduce((total, row) => total + row.total_sites, 0) }],
-        [],
-        [],
-        rows
-      ].map(results => ({ results }))
-    };
-    const response = await app.fetch(new Request(origin), { DB });
-    assert.equal(response.status, 200);
-    return (await response.text()).split('id="regions"')[1];
-  }
-  const mixedHtml = await renderRegions(mixed);
-  const [ranking, missingSummary] = mixedHtml.split('class="region-missing"');
-  assert.match(ranking, /美国 <span class="source">来源未记录/);
-  assert.match(ranking, /占累计站点 50%/);
-  assert.match(missingSummary, /累计 3 个站点 · 近 30 天活跃 2 个/);
-  assert.match(missingSummary, /查看上报来源/);
-  assert.match(missingSummary, /CI 构建/);
-  const allMissing = await renderRegions(missing);
-  assert.match(allMissing, /没有可用于地区排行的记录/);
-  assert.match(allMissing, /累计 2 个站点 · 近 30 天活跃 1 个/);
-  assert.doesNotMatch(allMissing, /<table/);
-  assert.doesNotMatch(await renderRegions(mixed.slice(0, 1)), /region-missing/);
 });

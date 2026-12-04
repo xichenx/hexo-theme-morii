@@ -230,7 +230,7 @@ test('usage migration preserves unknown first reports and counts new sites by UT
   await reportAt(monday, '2026-11-30T01:00:00Z', '1.2.0');
   assert.equal(read(monday).version, '1.2.1');
 
-  const [summary, , weekly, monthly, distribution] = usageSql('stats.sql').trim().split(/;\s*(?:\n|$)/);
+  const [summary, , weekly, monthly, sourceDistribution] = usageSql('stats.sql').trim().split(/;\s*(?:\n|$)/);
   const rows = sql => db.prepare(sql).all().map(row => ({ ...row }));
   assert.equal(rows(summary)[0].total_sites, 4);
   assert.equal(rows(summary)[0].unknown_first_seen_sites, 1);
@@ -242,13 +242,13 @@ test('usage migration preserves unknown first reports and counts new sites by UT
     { month_utc: '2026-12', new_sites: 1 },
     { month_utc: '2026-11', new_sites: 2 }
   ]);
-  assert.deepEqual(rows(distribution).map(({ country_code, build_source, total_sites }) =>
-    [country_code, build_source, total_sites]), [
-    ['CN', 'direct', 2], ['unknown', 'ci', 1], ['unknown', 'unknown', 1]
+  assert.deepEqual(rows(sourceDistribution).map(({ build_source, total_sites }) =>
+    [build_source, total_sites]), [
+    ['ci', 2], ['direct', 1], ['unknown', 1]
   ]);
 });
 
-test('a recognized direct region outranks CI and survives reports with no usable country', { skip: !DatabaseSync }, async t => {
+test('usage reports leave historical countries alone and store no country for new sites', { skip: !DatabaseSync }, async t => {
   const { default: worker } = await import('../tools/usage/worker.mjs');
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
@@ -258,29 +258,16 @@ test('a recognized direct region outranks CI and survives reports with no usable
   db.exec(usageSql('migrations/0003_report_distribution.sql'));
   db.prepare('INSERT INTO sites (site_id, version, last_seen, signed_report, report_country, report_source) VALUES (?, ?, ?, 1, ?, ?)').run(id, version, 10, 'US', 'ci');
   db.exec(usageSql('migrations/0004_report_country_source.sql'));
-  const read = () => ({ ...db.prepare('SELECT preferred_report_country AS report_country, preferred_report_country_source AS report_country_source, report_source, last_seen FROM sites WHERE site_id = ?').get(id) });
-  assert.deepEqual(read(), { report_country: 'US', report_country_source: 'ci', report_source: 'ci', last_seen: 10 });
   const env = {
     MORII_USAGE_SIGNING_KEY: secret,
     DB: { prepare: sql => ({ bind: (...values) => ({ run: () => db.prepare(sql).run(...values) }) }) }
   };
-  let timestamp = 10;
-  t.mock.method(Date, 'now', () => ++timestamp * 1000);
-  for (const [country, source, expectedCountry, expectedCountrySource] of [
-    ['ZZ', 'direct', 'US', 'ci'],
-    ['DE', 'ci', 'DE', 'ci'],
-    ['CN', 'direct', 'CN', 'direct'],
-    ['US', 'ci', 'CN', 'direct'],
-    [undefined, 'direct', 'CN', 'direct'],
-    ['GB', undefined, 'CN', 'direct'],
-    ['JP', 'direct', 'JP', 'direct']
-  ]) {
-    assert.equal((await sendReport(worker, env, id, version, { country, source })).status, 204);
-    assert.deepEqual(read(), {
-      report_country: expectedCountry, report_country_source: expectedCountrySource,
-      report_source: source ?? null, last_seen: timestamp
-    });
-  }
+  const read = site => ({ ...db.prepare('SELECT report_country, preferred_report_country, report_source FROM sites WHERE site_id = ?').get(site) });
+  const newSite = 'e'.repeat(64);
+  assert.equal((await sendReport(worker, env, id, version, { country: 'CN', source: 'direct' })).status, 204);
+  assert.equal((await sendReport(worker, env, newSite, version, { country: 'US', source: 'ci' })).status, 204);
+  assert.deepEqual(read(id), { report_country: 'US', preferred_report_country: 'US', report_source: 'direct' });
+  assert.deepEqual(read(newSite), { report_country: null, preferred_report_country: null, report_source: 'ci' });
 });
 
 test('public reports are write-only and rate-limited, with shared site deduplication', { skip: !DatabaseSync }, async t => {

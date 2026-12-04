@@ -1,12 +1,6 @@
 const encoder = new TextEncoder();
 const idPattern = /^[a-f0-9]{64}$/;
 const versionPattern = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
-// Keep the country and the source that identified it together.
-const useReportedCountry = `excluded.signed_report > sites.signed_report OR (excluded.report_country IS NOT NULL AND (
-  sites.preferred_report_country IS NULL
-  OR sites.preferred_report_country_source IS NOT 'direct'
-  OR excluded.preferred_report_country_source = 'direct'
-))`;
 
 async function authorized(secret, id, token) {
   if (!secret || !idPattern.test(token)) return false;
@@ -43,22 +37,15 @@ export default {
       if (!success) return response(429);
     }
 
-    const country = request.cf?.country;
-    const reportCountry = typeof country === 'string' && /^[A-Z]{2}$/.test(country)
-      && country !== 'XX' && country !== 'ZZ' ? country : null;
     const reportSource = source === 'ci' || source === 'direct' ? source : null;
     const receivedAt = Math.floor(Date.now() / 1000);
-    await env.DB.prepare(`INSERT INTO sites (site_id, version, last_seen, first_seen, signed_report,
-        report_country, report_source, preferred_report_country, preferred_report_country_source)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    await env.DB.prepare(`INSERT INTO sites (site_id, version, last_seen, first_seen, signed_report, report_source)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(site_id) DO UPDATE SET version = excluded.version, last_seen = excluded.last_seen,
-        signed_report = excluded.signed_report, report_country = excluded.report_country, report_source = excluded.report_source,
-        preferred_report_country = CASE WHEN ${useReportedCountry} THEN excluded.preferred_report_country ELSE sites.preferred_report_country END,
-        preferred_report_country_source = CASE WHEN ${useReportedCountry} THEN excluded.preferred_report_country_source ELSE sites.preferred_report_country_source END
+        signed_report = excluded.signed_report, report_source = excluded.report_source
       WHERE excluded.signed_report > sites.signed_report
         OR (excluded.signed_report = sites.signed_report AND excluded.last_seen >= sites.last_seen)`)
-      .bind(siteId, version, receivedAt, receivedAt, Number(signed), reportCountry, reportSource,
-        reportCountry, reportCountry ? reportSource : null).run();
+      .bind(siteId, version, receivedAt, receivedAt, Number(signed), reportSource).run();
     return response(204);
   }
 };
