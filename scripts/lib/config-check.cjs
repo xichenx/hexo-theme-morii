@@ -83,7 +83,8 @@ function inspect(config, site = {}, knownKeys) {
   if (config.clock?.enable === true) {
     const has = key => get('clock.' + key) != null && get('clock.' + key) !== '';
     for (const [field, limit] of [['latitude', 90], ['longitude', 180]]) if (has(field) && (typeof config.clock[field] === 'boolean' || !Number.isFinite(Number(config.clock[field])) || Math.abs(Number(config.clock[field])) > limit)) add('error', 'clock.' + field, '填写有效的经纬度数值。');
-    if (has('latitude') !== has('longitude')) add('warning', 'clock', '天气需要同时填写经纬度；未填写时仅显示时钟。');
+    if (has('location_mode') && !['auto', 'fixed'].includes(config.clock.location_mode)) add('error', 'clock.location_mode', '填写 auto 或 fixed。');
+    if (has('latitude') !== has('longitude')) add('warning', 'clock', '固定天气需要同时填写经纬度。');
     if (config.clock.timezone) try { new Intl.DateTimeFormat('en', { timeZone: config.clock.timezone }); } catch { add('error', 'clock.timezone', '填写有效时区，如 Asia/Shanghai。'); }
   }
   const start = config.footer?.runtime?.start;

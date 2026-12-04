@@ -68,21 +68,47 @@ test('the Hexo init command supports dry-run, creates pages under custom source_
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
 
-test('an enabled clock without coordinates ticks without weather requests', async () => {
+test('a fixed clock without coordinates ticks without weather requests', async () => {
   const base = fixture();
   try {
-    fs.writeFileSync(path.join(base, '_config.morii.yml'), 'clock:\n  enable: true\n');
+    fs.writeFileSync(path.join(base, '_config.morii.yml'), 'clock:\n  enable: true\n  location_mode: fixed\n');
     await run(base, async hexo => { await hexo.call('morii:check', { strict: true }); await hexo.call('generate', { force: true }); });
     const dom = new JSDOM(fs.readFileSync(path.join(base, 'public/index.html'), 'utf8'), { url: 'https://example.test/blog/', runScripts: 'outside-only' });
     try {
       const d = dom.window.document, card = d.querySelector('[data-weather-clock]');
-      assert.ok(card); assert.equal(card.dataset.timezone, 'UTC'); assert.equal(card.dataset.weatherUrl, '');
+      assert.ok(card); assert.equal(card.dataset.timezone, 'UTC'); assert.equal(card.dataset.weatherAuto, undefined); assert.equal(card.dataset.weatherLatitude, undefined);
       assert.equal(card.querySelector('[data-weather-refresh]'), null);
       let requests = 0; dom.window.fetch = () => { requests++; throw Error('Unexpected weather request'); };
       dom.window.eval(fs.readFileSync(path.join(repository, 'source/js/clock.js'), 'utf8'));
       assert.match(card.querySelector('[data-clock-date]').textContent, /\d{4}/);
       d.dispatchEvent(new dom.window.Event('visibilitychange'));
       assert.equal(requests, 0);
+    } finally { dom.window.close(); }
+  } finally { fs.rmSync(base, { recursive: true, force: true }); }
+});
+
+test('fixed weather uses the configured coordinates without a location lookup', async () => {
+  const base = fixture();
+  try {
+    fs.writeFileSync(path.join(base, '_config.morii.yml'),
+      'clock:\n  enable: true\n  location_mode: fixed\n  city: Fixed City\n  latitude: 0\n  longitude: 12.3\n');
+    await run(base, hexo => hexo.call('generate', { force: true }));
+    const dom = new JSDOM(fs.readFileSync(path.join(base, 'public/index.html'), 'utf8'), { url: 'https://example.test/blog/', runScripts: 'outside-only' });
+    try {
+      const requests = [];
+      dom.window.fetch = async url => {
+        requests.push(new URL(url));
+        return { ok: true, json: async () => ({
+          current: { temperature_2m: 21, relative_humidity_2m: 60, weather_code: 0, wind_direction_10m: 90, time: 1793314800 }
+        }) };
+      };
+      dom.window.eval(fs.readFileSync(path.join(repository, 'source/js/clock.js'), 'utf8'));
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(requests.map(url => url.hostname), ['api.open-meteo.com']);
+      assert.equal(requests[0].searchParams.get('latitude'), '0');
+      assert.equal(requests[0].searchParams.get('longitude'), '12.3');
+      assert.equal(dom.window.document.querySelector('[data-weather-city]').textContent, 'Fixed City');
+      assert.equal(dom.window.document.querySelector('[data-weather-temperature]').textContent, '21');
     } finally { dom.window.close(); }
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });

@@ -105,10 +105,11 @@ quick_navigation:
   enable: true
 clock:
   enable: false
+  location_mode: auto # auto：访客城市，失败用下方坐标；fixed：只使用下方坐标
   city: ''
   latitude: null
   longitude: null
-  timezone: '' # 继承博客 timezone；只开时钟无需填写坐标
+  timezone: '' # 固定模式或定位回退使用，留空继承博客 timezone
 article:
   nav_title: false # 滚过文章标题后，在粘性导航栏显示当前文章标题
   sidebar_position: right # left / right，只作用于桌面文章页

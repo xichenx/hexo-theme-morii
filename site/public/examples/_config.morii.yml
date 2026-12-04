@@ -108,6 +108,7 @@ github_calendar:
 clock:
   enable: false
   city: 北京市
+  location_mode: auto
   latitude: 39.90
   longitude: 116.40
   timezone: Asia/Shanghai

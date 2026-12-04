@@ -1,6 +1,7 @@
 - var clock = morii_clock()
 if clock.enable
-  section.side-card.weather-clock(data-weather-clock data-timezone=clock.timezone data-weather-url=clock.endpoint aria-label=morii_t("时钟与天气 · ") + clock.city)
+  - var clockLabel = morii_t("时钟与天气 · ")
+  section.side-card.weather-clock(data-weather-clock data-timezone=clock.timezone data-weather-auto=clock.automatic ? 'true' : null data-weather-latitude=clock.latitude data-weather-longitude=clock.longitude data-clock-label=clockLabel aria-label=clockLabel + clock.city)
     .weather-clock__top
       span(data-clock-date) ----.--.--
       if clock.weather
@@ -17,7 +18,7 @@ if clock.enable
     .weather-clock__bottom
       if clock.weather
         span(data-weather-wind) #{morii_t("风向 —")}
-      strong= clock.city
+      strong(data-weather-city)= clock.city
       span(data-clock-period) AM
     if clock.weather
       .weather-clock__footer

@@ -141,10 +141,33 @@ test('weather card stays readable on the homepage and can refresh', async ({ pag
   const card = page.locator('.sidebar .weather-clock');
   await card.scrollIntoViewIfNeeded();
   await expect(card.locator('[data-weather-temperature]')).toHaveText('23');
+  await expect(card.locator('[data-weather-city]')).toHaveText('布局测试城市');
   await card.locator('[data-weather-refresh]').click();
   await expect(card.locator('[data-weather-refresh]')).toBeEnabled();
   expect((await clockBounds(page, '.sidebar .weather-clock')).clipped).toBe(false);
   expect((await clockBounds(page, '.sidebar .weather-clock')).digitsOverflow).toBe(false);
+});
+
+test('weather uses the visitor city and reuses the lookup across navigation', async ({ page }) => {
+  let lookups = 0;
+  await page.route('https://api.ip125.com/myip?lang=zh-CN', route => {
+    lookups++;
+    return route.fulfill({ json: { city: '测试访客城市', lat: 22.5431, lon: 114.0579, timezone: 'Asia/Shanghai', ip: '192.0.2.1' } });
+  });
+  const forecast = page.waitForRequest(request => request.url().startsWith('https://api.open-meteo.com/v1/forecast'));
+  await ready(page);
+  const query = new URL((await forecast).url()).searchParams;
+  expect(query.get('latitude')).toBe('22.54');
+  expect(query.get('longitude')).toBe('114.06');
+  const card = page.locator('.sidebar .weather-clock');
+  await expect(card.locator('[data-weather-city]')).toHaveText('测试访客城市');
+  await expect(card.locator('[data-clock-time]')).toHaveAttribute('aria-label', /^Asia\/Shanghai /);
+  await expect(card.locator('[data-weather-temperature]')).toHaveText('23');
+  expect(await page.evaluate(() => sessionStorage.getItem('morii-weather-location:ip125:zh-CN'))).not.toContain('192.0.2.1');
+  await page.reload({ waitUntil: 'load' });
+  await expect(card.locator('[data-weather-city]')).toHaveText('测试访客城市');
+  await expect(card.locator('[data-weather-temperature]')).toHaveText('23');
+  expect(lookups).toBe(1);
 });
 
 test('search, navigation and mobile TOC dialogs stay inside the viewport', async ({ page, viewport }) => {
