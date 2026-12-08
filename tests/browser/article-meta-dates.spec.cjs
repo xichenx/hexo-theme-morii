@@ -12,6 +12,22 @@ test('article header dates and reading metrics render without client scripts', a
   if (viewport.width < 600) await page.setViewportSize({ width: 320, height: viewport.height });
   await ready(page, 'posts/welcome/');
   await page.locator('html').evaluate((html, theme) => { html.dataset.theme = theme; }, colorScheme);
+  const cover = hero.locator('.post-hero-media');
+  const title = hero.locator('h1');
+  await expect(hero).toHaveAttribute('data-header-backdrop', 'surface');
+  await expect(page.locator('html')).not.toHaveAttribute('data-chrome-inverse', '');
+  await expect(cover).toHaveCSS('position', 'absolute');
+  await expect(cover).toHaveCSS('mask-image', /linear-gradient/);
+  await expect(cover.locator('img')).toHaveCSS('object-fit', 'cover');
+  const coverBox = await cover.boundingBox();
+  const titleBox = await title.boundingBox();
+  if (viewport.width <= 760) {
+    expect(coverBox.width).toBeCloseTo(page.viewportSize().width, 0);
+    expect(coverBox.y).toBeLessThan(titleBox.y);
+  } else {
+    expect(coverBox.x).toBeGreaterThan(titleBox.x);
+    expect(coverBox.x + coverBox.width).toBeCloseTo(viewport.width, 0);
+  }
   await expect(groups).toHaveCount(2);
   await expect(groups.first().locator('time')).toHaveCount(2);
   await expect(groups.last().getByText(/分钟阅读/)).toBeVisible();

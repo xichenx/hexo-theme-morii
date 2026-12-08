@@ -7,7 +7,7 @@ doctype html
 - var articleEnhancements = is_post() ? morii_enhancements(page) : {}
 - var tocOptions = morii_toc_options(page)
 - var articleCover = is_post() && page.top_img !== false && (page.top_img || page.cover)
-- var immersiveChrome = page.type === 'music' || articleCover
+- var immersiveChrome = page.type === 'music'
 - var homeChrome = is_home() && (!page.current || page.current === 1)
 - var chromeLight = homeChrome ? '#e9f0f9' : '#f6f8fc'
 - var chromeDark = homeChrome ? '#172238' : '#111827'

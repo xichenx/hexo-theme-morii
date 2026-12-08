@@ -59,7 +59,7 @@ function coverImage(src, owner = {}, role = 'card') {
     width: hasDimensions ? width : generated?.width || 1200,
     height: hasDimensions ? height : generated?.height || 675,
     srcset: variants.length ? variants.map(item => `${this.url_for(item.src).replace(/,/g, '%2C')} ${item.width}w`).join(', ') : undefined,
-    sizes: variants.length ? role === 'hero' ? '(min-width: 1440px) 1440px, 100vw' : '(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) calc((100vw - 64px) / 2), 560px' : undefined,
+    sizes: variants.length ? role === 'hero' ? '(max-width: 760px) 100vw, 64vw' : '(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) calc((100vw - 64px) / 2), 560px' : undefined,
     color: /^#[\da-f]{6}$/i.test(owner.cover_color || '') ? owner.cover_color : generated?.color
   };
 }
