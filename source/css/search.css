@@ -1,6 +1,5 @@
-html[data-search-active] { overflow: hidden; overscroll-behavior: none; }
 .search-dialog { width: min(820px, calc(var(--safe-width) - 32px)); height: min(740px, calc(var(--safe-height) - 48px)); max-height: none; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 25px 80px #0f183540; }
-.search-dialog::backdrop { touch-action: none; backdrop-filter: blur(4px); }
+.search-dialog::backdrop { backdrop-filter: blur(4px); }
 .search-dialog[open] { overscroll-behavior: none; display: flex; flex-direction: column; }
 .search-header { flex: 0 0 auto; padding: 24px 28px 20px; border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 0 0, var(--accent-soft), transparent 70%); }
 .search-dialog .search-dialog__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }

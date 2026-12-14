@@ -110,14 +110,15 @@ button{
   width:calc(100% - var(--gutter-left) - var(--gutter-right));
   margin:auto var(--gutter-right) auto var(--gutter-left)
 }
-dialog:modal{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)}
+html[data-modal-open]{overflow:hidden;overscroll-behavior:none}
+dialog:modal{overscroll-behavior:contain;inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)}
 /* The same eight-digit sRGB color drives the backdrop and mobile browser tint. */
 dialog,dialog::backdrop{--modal-overlay:#111c368f}
 .search-dialog,.search-dialog::backdrop{--modal-overlay:#111c368c}
 .navigation-dialog,.navigation-dialog::backdrop{--modal-overlay:#111c36a6}
 .lightbox,.lightbox::backdrop{--modal-overlay:#070d1ce0}
 :is(.diagram-viewer,.code-dialog),:is(.diagram-viewer,.code-dialog)::backdrop{--modal-overlay:#070d1cc7}
-dialog::backdrop{background:var(--modal-overlay)}
+dialog::backdrop{touch-action:none;background:var(--modal-overlay)}
 @media (max-width:800px), (pointer:coarse){
   html[data-modal-tint]{background-color:var(--modal-chrome)}
   html[data-modal-tint] .site-header{

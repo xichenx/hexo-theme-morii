@@ -39,16 +39,46 @@
     }
     if (tint && chrome.content !== tint) chrome.content = tint;
   };
+  const setModal = panel => {
+    activeModal = panel;
+    root.toggleAttribute('data-modal-open', Boolean(panel));
+    syncChrome();
+  };
+  // Keep single-finger vertical gestures inside the dialog, including at list boundaries.
+  const guardModalScroll = panel => {
+    let touch;
+    panel.addEventListener('touchstart', event => {
+      touch = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    panel.addEventListener('touchmove', event => {
+      if (!touch || event.touches.length !== 1) return;
+      const next = event.touches[0];
+      const dy = next.clientY - touch.clientY;
+      const dx = next.clientX - touch.clientX;
+      touch = next;
+      if (!event.cancelable || Math.abs(dx) > Math.abs(dy)) return;
+      for (let el = event.target; el; el = el.parentElement) {
+        const range = el.scrollHeight - el.clientHeight;
+        if (range > 0 && (dy > 0 ? el.scrollTop > 0 : el.scrollTop < range - 1)
+          && /^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowY)) return;
+        if (el === panel) break;
+      }
+      event.preventDefault();
+    }, { passive: false });
+  };
+  const guardedPanels = new WeakSet();
   window.MoriiShowModal = (panel, onOpen) => {
     if (panel.open || activeModal?.hasAttribute('data-opening')) return;
     const previous = activeModal?.open ? activeModal : null;
-    activeModal = panel;
+    if (!guardedPanels.has(panel)) {
+      guardModalScroll(panel);
+      guardedPanels.add(panel);
+    }
     panel.setAttribute('data-opening', '');
-    syncChrome();
+    setModal(panel);
     const release = () => {
       if (activeModal !== panel || panel.open) return;
-      activeModal = previous?.open ? previous : null;
-      syncChrome();
+      setModal(previous?.open ? previous : null);
     };
     const show = () => {
       panel.removeAttribute('data-opening');
@@ -274,21 +304,6 @@
     }
     searchOffset = undefined;
   });
-  let touch;
-  dialog?.addEventListener('touchstart', event => {
-    touch = event.touches.length === 1 ? event.touches[0] : null;
-  }, { passive: true });
-  dialog?.addEventListener('touchmove', event => {
-    if (!dialog.open || !touch || event.touches.length !== 1) return;
-    const next = event.touches[0];
-    const dy = next.clientY - touch.clientY;
-    const dx = next.clientX - touch.clientX;
-    touch = next;
-    if (!event.cancelable || Math.abs(dx) > Math.abs(dy)) return;
-    const list = event.target.closest('.search-scroll');
-    if (list && (dy > 0 ? list.scrollTop > 0 : list.scrollTop + list.clientHeight < list.scrollHeight - 1)) return;
-    event.preventDefault();
-  }, { passive: false });
   const showSearch = () => {
     if (viewport && mobileLayout?.matches) {
       viewport.addEventListener('resize', queueSearchFit);
