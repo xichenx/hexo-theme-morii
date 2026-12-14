@@ -121,6 +121,12 @@ dialog,dialog::backdrop{--modal-overlay:#111c368f}
 dialog::backdrop{touch-action:none;background:var(--modal-overlay)}
 @media (max-width:800px), (pointer:coarse){
   html[data-modal-tint]{background-color:var(--modal-chrome)}
+  /* Safari samples the body color behind its bottom toolbar. Keep the page
+     surface unchanged under the translucent backdrop to avoid tinting it twice. */
+  html[data-modal-tint] body{
+    background-color:var(--modal-chrome);
+    background-image:linear-gradient(var(--bg),var(--bg))
+  }
   html[data-modal-tint] .site-header{
     background:var(--modal-chrome)!important;
     backdrop-filter:none;

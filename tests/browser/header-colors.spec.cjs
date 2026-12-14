@@ -201,14 +201,23 @@ test('mobile dialogs tint the header by their own overlay and restore the curren
     const rgb = [1,3,5].map(i => Math.round(parseInt(base.slice(i,i+2),16) * (1-alpha) + parseInt(overlay.slice(i,i+2),16) * alpha));
     return '#' + rgb.map(c => c.toString(16).padStart(2,'0')).join('');
   };
+  const body = page.locator('body');
+  const surface = await body.evaluate(el => getComputedStyle(el).backgroundColor);
   const check = async (base, overlay) => {
     await expect(chrome).toHaveAttribute('content', blend(base, overlay));
-    await expect(header).toHaveCSS('background-color', await root.evaluate(el => getComputedStyle(el).backgroundColor));
+    const tint = await root.evaluate(el => getComputedStyle(el).backgroundColor);
+    await expect(header).toHaveCSS('background-color', tint);
+    await expect(body).toHaveCSS('background-color', tint);
+    await expect(root).toHaveCSS('overflow-y', 'hidden');
   };
   const base = await chrome.getAttribute('content');
   await page.click('#navigation-open');
   await expect(page.locator('#navigation-dialog')).toBeVisible();
   await check(base, '#111c36a6');
+  await page.click('#navigation-close');
+  await expect(body).toHaveCSS('background-color', surface);
+  await page.click('#navigation-open');
+  await expect(page.locator('#navigation-dialog')).toBeVisible();
   await page.click('#navigation-dialog [data-control="theme-toggle"]');
   const next = await chrome.getAttribute('data-' + await root.getAttribute('data-theme'));
   expect(next).not.toBe(base);
