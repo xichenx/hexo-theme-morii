@@ -11,8 +11,6 @@
     });
     const bookmark = dialog.querySelector('[data-control-bookmark]');
     if (bookmark) { const target = document.querySelector('[data-save-post]'); bookmark.disabled = !target || target.hidden; bookmark.setAttribute('aria-pressed', target?.getAttribute('aria-pressed') || 'false'); }
-    const font = dialog.querySelector('[data-control-font]');
-    if (font) font.textContent = document.getElementById('reading-font-value')?.textContent || '17 px';
   };
   dialog.querySelectorAll('[data-control]').forEach(control => control.addEventListener('click', () => {
     document.getElementById(control.dataset.control)?.click(); syncControls();

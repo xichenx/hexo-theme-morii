@@ -139,7 +139,7 @@
 .article-toolbar #reading-list-message{flex-basis:100%;order:3;margin:0}
 .article-toolbar .reading-settings{margin:0 0 0 auto;padding:0;border:0;background:transparent}
 .article-toolbar .reading-settings__panel{position:absolute;z-index:8;top:calc(100% - 4px);right:16px;width:min(340px,calc(100vw - 48px));padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
-.article-body{padding:30px 40px 36px;font-size:var(--reading-font-size, 17px);line-height:1.9;overflow-wrap:break-word}
+.article-body{padding:30px 40px 36px;font-size:17px;line-height:1.9;overflow-wrap:break-word}
 .article-body>:first-child{margin-top:0}
 .article-body p{margin:0 0 1.2em}
 .article-figure{margin:20px 0;text-align:center}
