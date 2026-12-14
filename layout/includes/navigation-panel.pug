@@ -37,5 +37,11 @@ if !theme.quick_navigation || theme.quick_navigation.enable !== false
             if !theme.reading_list || theme.reading_list.enable !== false
               button(type='button' data-control-bookmark) #{morii_t("收藏本文")}
         .navigation-tool-music
-          button(type='button' data-control-music disabled) #{morii_t("播放音乐")}
-          span(data-control-track) #{morii_t("未选择音乐")}
+          button(type='button' data-control-music disabled)
+            svg(viewBox='0 0 32 32' aria-hidden='true')
+              circle(cx='16' cy='16' r='16' fill='currentColor')
+              path(d='M13 10.5v11L22 16z' fill='white' stroke='white' stroke-linejoin='round')
+              path(d='M13 10.5v11m6-11v11' stroke='white' stroke-width='3' stroke-linecap='round')
+            span(data-control-track)= morii_t("播放音乐")
+            i(aria-hidden='true')
+          .navigation-music-error(role='status' hidden dir='auto')

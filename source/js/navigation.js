@@ -21,6 +21,8 @@
     bookmark.setAttribute('aria-pressed', document.querySelector('[data-save-post]')?.getAttribute('aria-pressed') || 'false');
   });
   const control = dialog.querySelector('[data-control-music]');
+  const track = control?.querySelector('[data-control-track]');
+  const musicError = dialog.querySelector('.navigation-music-error');
   let releaseMusic, pendingMusic, musicStyle;
   const connectMusic = () => {
     if (releaseMusic) return;
@@ -28,9 +30,23 @@
     if (!music || !control) return;
     control.disabled = false;
     const unsubscribe = music.subscribe(state => {
-      control.textContent = state.playing ? t("暂停音乐") : t("播放音乐");
-      control.setAttribute('aria-pressed', String(state.playing));
-      dialog.querySelector('[data-control-track]').textContent = state.tracks[state.current]?.title || t("未选择音乐");
+      const loadingList = state.loading && !state.tracks.length;
+      const busy = Boolean(loadingList || state.audioPending);
+      const error = state.audioFailed ? state.status : state.failed && !state.tracks.length ? state.fetchStatus : '';
+      if (error !== musicError.textContent) {
+        musicError.textContent = error;
+        musicError.hidden = !error;
+      }
+      const title = state.tracks[state.current]?.title;
+      const action = state.playing ? t("暂停音乐") : t("播放音乐");
+      const label = loadingList ? t("正在获取歌单…") : busy ? t("正在加载音频…") : error ? t("重试") : title || action;
+      const pressed = String(state.playing);
+      if (track.textContent === label && control.getAttribute('aria-pressed') === pressed) return;
+      control.disabled = busy;
+      control.setAttribute('aria-busy', String(busy));
+      track.textContent = label;
+      control.setAttribute('aria-pressed', pressed);
+      control.setAttribute('aria-label', busy || error ? label : title ? action + ' · ' + title : action);
     });
     releaseMusic = typeof unsubscribe === 'function' ? unsubscribe : () => {};
   };
@@ -47,7 +63,7 @@
     if (window.MoriiMusic) return connectMusic();
     if (!dialog.dataset.musicScript || pendingMusic) return;
     control.disabled = true;
-    control.textContent = t("正在加载播放器…");
+    track.textContent = t("正在加载播放器…");
     const script = document.createElement('script');
     script.src = dialog.dataset.musicScript;
     const failed = () => {
@@ -56,7 +72,7 @@
       pendingMusic = null;
       script.remove();
       control.disabled = false;
-      control.textContent = t("重试");
+      track.textContent = t("重试");
     };
     const timeout = setTimeout(failed, 12000);
     script.onload = () => {
@@ -70,7 +86,7 @@
     document.head.append(script);
   };
   control?.addEventListener('click', () => {
-    if (window.MoriiMusic) window.MoriiMusic.toggle();
+    if (window.MoriiMusic) window.MoriiMusic.toggle({ skipRestricted: true });
     else loadMusic();
   });
   window.addEventListener('pagehide', () => { releaseMusic?.(); releaseMusic = null; });

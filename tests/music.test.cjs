@@ -430,3 +430,51 @@ test('activated music keeps audio, restores original scroll on back and offers r
   assert.equal(d.querySelector('.music-navigation-notice a').pathname, '/archives/');
   child.window.close(); dom.window.close();
 });
+
+test('quick playback loads once, skips only restricted QQ tracks and stops after four attempts', async t => {
+  const remote = { server: 'tencent', type: 'playlist', id: '123', api: 'https://music.example.test/list', qqAudio: true };
+  const { window } = browser(musicMarkup({ title: '音乐', remote }));
+  t.after(() => window.close());
+  const { document } = window;
+  document.querySelector('[data-music-view]').remove();
+  const ids = Array.from({ length: 6 }, (_, i) => String(i).padStart(14, '0'));
+  let requests = 0;
+  window.fetch = async () => {
+    requests++;
+    return { ok: true, json: async () => ids.map(id => ({
+      name: id, url: 'https://music.example.test/?server=tencent&type=url&id=' + id
+    })) };
+  };
+  document.head.append = element => {
+    const params = new URL(element.src).searchParams;
+    const batch = JSON.parse(params.get('data')).req_0.param.songmid;
+    const midurlinfo = batch.map(songmid => songmid === ids[4]
+      ? { songmid, result: 0, purl: 'available.m4a' }
+      : { songmid, result: 104003, purl: '' });
+    window.queueMicrotask(() => window[params.get('callback')]({
+      req_0: { data: { sip: ['https://aqqmusic.tc.qq.com/'], midurlinfo } }
+    }));
+  };
+  const audio = document.querySelector('audio');
+  let plays = 0;
+  audio.play = async () => { plays++; audio.dispatchEvent(new window.Event('playing')); };
+  window.eval(script('music.js'));
+  const api = window.MoriiMusic;
+  assert.equal(requests, 0);
+  await api.toggle({ skipRestricted: true });
+  assert.equal(api.state.current, 3);
+  assert.equal(api.state.audioFailed, true);
+  assert.equal(api.state.audioPending, false);
+  assert.equal(plays, 0);
+  await api.toggle({ skipRestricted: true });
+  assert.equal(api.state.current, 4);
+  assert.equal(requests, 1);
+  assert.equal(plays, 1);
+  assert.equal(api.state.playing, true);
+  assert.equal(api.state.tracks.length, 6);
+  audio.play = async () => { throw new window.DOMException('blocked', 'NotAllowedError'); };
+  await api.toggle({ skipRestricted: true });
+  assert.equal(api.state.current, 4);
+  assert.match(api.state.status, /浏览器/);
+  assert.equal(api.state.audioPending, false);
+});

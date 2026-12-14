@@ -10,7 +10,7 @@ test('ordinary pages load music only on opening quick navigation and can retry a
   await page.route(/\/js\/music\.[a-f0-9]+\.js$/, route => ++scripts === 1 ? route.abort() : route.continue());
   await page.route('https://music.example.test/playlist', route => {
     playlists++;
-    return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: [{ title: '测试曲目', url: 'https://music.example.test/track.mp3' }] });
+    return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: [{ title: '测试曲目', url: prefix + 'test-audio/valid.wav' }] });
   });
   await ready(page);
   expect(scripts).toBe(0);
@@ -25,6 +25,9 @@ test('ordinary pages load music only on opening quick navigation and can retry a
   expect(playlists).toBe(0);
   await control.click();
   await expect(page.locator('[data-control-track]')).toHaveText('测试曲目');
+  await expect(control).toHaveAttribute('aria-pressed', 'true');
+  await control.click();
+  await expect(control).toHaveAttribute('aria-pressed', 'false');
   expect(playlists).toBe(1);
   await page.keyboard.press('Escape');
   await page.locator('#navigation-open').click();

@@ -47,7 +47,7 @@
     const mode = Number.isInteger(savedMode) && savedMode >= 0 && savedMode <= 3 ? savedMode : 0;
     const localTracks = normalize(config.tracks);
     const localSources = new Set(localTracks.map(track => track.url));
-    const state = { tracks: localTracks, current: 0, playing: false, audioFailed: false, time: 0, duration: 0, volume, mode, status: t("选择一首音乐，开始聆听。"), fetchStatus: '', loading: false, failed: false, lyrics: [], lyricIndex: -1, lyricStatus: t("播放一首歌，让旋律和文字相遇。"), activated: false };
+    const state = { tracks: localTracks, current: 0, playing: false, audioPending: false, audioFailed: false, time: 0, duration: 0, volume, mode, status: t("选择一首音乐，开始聆听。"), fetchStatus: '', loading: false, failed: false, lyrics: [], lyricIndex: -1, lyricStatus: t("播放一首歌，让旋律和文字相遇。"), activated: false };
     const savePreferences = () => {
       const { volume, mode } = state;
       try { localStorage.setItem(preferenceKey, JSON.stringify({ volume, mode })); } catch { /* Playback does not depend on storage. */ }
@@ -84,7 +84,12 @@
           if (!Array.isArray(data?.midurlinfo) || !Array.isArray(data.sip)) { finish(new Error('QQ audio response')); return; }
           const urls = new Map();
           for (const entry of data.midurlinfo) {
-            if (!ids.includes(entry.songmid) || typeof entry.purl !== 'string' || !entry.purl) continue;
+            if (!ids.includes(entry.songmid) || typeof entry.purl !== 'string') continue;
+            // An explicit restriction is distinct from a missing or malformed response.
+            if (!entry.purl) {
+              if (entry.result === 104003 || entry.result == null) urls.set(entry.songmid, '');
+              continue;
+            }
             for (const base of data.sip) {
               try {
                 const url = new URL(entry.purl, base);
@@ -109,8 +114,8 @@
         for (const id of missing) {
           const entry = { until: Infinity };
           entry.promise = batch.then(result => {
-            if (!result) { if (qqAudio.get(id) === entry) qqAudio.delete(id); return null; }
-            entry.url = result.get(id) || '';
+            if (!result?.has(id)) { if (qqAudio.get(id) === entry) qqAudio.delete(id); return null; }
+            entry.url = result.get(id);
             entry.until = Date.now() + (entry.url ? 240000 : 30000);
             return entry.url;
           });
@@ -164,17 +169,19 @@
     const failAudio = message => {
       clearAudioTimeout();
       state.playing = false;
+      state.audioPending = false;
       state.audioFailed = true;
       state.status = message;
       emit();
     };
     const unavailableAudio = () => t("这首歌曲暂时无法播放，可以切换下一首或打开原平台歌单。");
-    const play = async index => {
+    const play = async (index, skipsLeft = 0) => {
       const track = state.tracks[index];
       if (!track) return;
       const token = ++playRequest;
       clearAudioTimeout();
       const retry = state.audioFailed && index === state.current;
+      state.audioPending = true;
       state.audioFailed = false;
       state.playing = false;
       if (retry && track.qqId && player.error) qqAudio.delete(track.qqId);
@@ -191,6 +198,9 @@
         const entry = track.qqId && !existing ? resolveQQAudio([track.qqId])[0] : null;
         const url = entry ? (entry.url ?? await entry.promise) : existing || track.url;
         if (token !== playRequest) return;
+        if (url === '' && skipsLeft > 0 && index + 1 < state.tracks.length) {
+          return play(index + 1, skipsLeft - 1);
+        }
         if (url === '') { failAudio(t("QQ 音乐暂未开放这首歌的匿名播放，可前往原平台收听。")); return; }
         const source = url || track.url;
         if (player.getAttribute('src') !== source) player.src = source;
@@ -249,7 +259,7 @@
     player.volume = state.volume;
     player.addEventListener('playing', () => {
       if (state.audioFailed) return;
-      clearAudioTimeout(); state.playing = true;
+      clearAudioTimeout(); state.audioPending = false; state.playing = true;
       state.status = t("正在播放：{0}", state.tracks[state.current]?.title || ''); emit();
     });
     player.addEventListener('pause', () => {
@@ -274,10 +284,15 @@
       state, player, parseLyrics,
       subscribe(listener) { listeners.add(listener); listener(state); return () => listeners.delete(listener); },
       load, ensure() { return loaded ? Promise.resolve() : load(); }, play,
-      toggle() {
-        if (!state.tracks.length) return load();
-        if (player.paused || state.audioFailed) return play(state.current);
-        ++playRequest; clearAudioTimeout(); player.pause();
+      async toggle({ skipRestricted = false } = {}) {
+        if (!state.tracks.length) {
+          const request = ++playRequest;
+          await load();
+          if (request !== playRequest || !state.tracks.length) return;
+        }
+        // Only the quick player may advance through the four-track QQ batch.
+        if (player.paused || state.audioFailed) return play(state.current, skipRestricted ? 3 : 0);
+        ++playRequest; clearAudioTimeout(); state.audioPending = false; player.pause();
       },
       step(direction) { if (state.tracks.length) return play(nextIndex(direction)); },
       seek(time) { if (Number.isFinite(time) && Number.isFinite(player.duration) && player.duration > 0) { player.currentTime = Math.max(0, Math.min(player.duration, time)); player.dispatchEvent(new Event('timeupdate')); } },

@@ -1796,9 +1796,34 @@ a.footer-filing__item:focus-visible { outline: 2px solid var(--accent); outline-
 .navigation-tools button { padding:0 10px; font-weight:600; }
 .navigation-tool-actions > button { background:var(--surface-2); border-radius:12px; }
 .navigation-tools button:disabled { opacity:.5; cursor:default; }
-.navigation-tool-music { flex:1 1 200px; min-width:0; gap:8px; color:var(--muted); }
-.navigation-tool-music button { flex:none; color:var(--accent); }
+.navigation-tool-music { min-width:0; max-width:100%; margin-inline-start:auto; flex-direction:column; }
+.navigation-tool-music:has(.navigation-music-error:not([hidden])) { width:min(320px,100%); }
+.navigation-music-error { width:100%; margin-top:6px; color:var(--muted); line-height:20px; text-align:center; overflow-wrap:anywhere; }
+.navigation-tool-music button {
+  display:flex; align-items:center; gap:10px; min-width:0; max-width:min(320px,100%);
+  min-height:44px; padding:6px 17px 6px 6px; border-radius:999px;
+  background:var(--accent-soft); color:var(--accent);
+}
+.navigation-tool-music button:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--accent) 18%,var(--surface)); }
+.navigation-tool-music svg { width:32px; height:32px; flex:none; }
+.navigation-tool-music button:not([aria-pressed=true]) path:last-child,
+.navigation-tool-music button[aria-pressed=true] path:first-of-type { display:none; }
 .navigation-tool-music span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.navigation-tool-music [aria-busy=true] svg { visibility:hidden; }
+.navigation-tool-music [aria-busy=true] { position:relative; opacity:1; }
+.navigation-tool-music [aria-busy=true]::before { content:''; position:absolute; left:12px; width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; }
+.navigation-tool-music i,.navigation-tool-music i::before,.navigation-tool-music i::after {
+  width:3px; height:16px; border-radius:3px; background:currentColor;
+}
+.navigation-tool-music i { flex:none; position:relative; margin:0 6px 0 10px; opacity:.7; }
+.navigation-tool-music i::before,.navigation-tool-music i::after { content:''; position:absolute; left:-6px; top:4px; height:8px; }
+.navigation-tool-music i::after { left:6px; top:2px; height:12px; }
+@media(prefers-reduced-motion:no-preference) {
+  html[data-motion=on] .navigation-dialog[open] [aria-pressed=true] i { animation:morii-beat .55s ease-in-out infinite alternate; }
+  html[data-motion=on] .navigation-tool-music [aria-busy=true]::before { animation:morii-loading-spin .8s linear infinite; }
+  @keyframes morii-loading-spin { to { transform:rotate(1turn); } }
+  @keyframes morii-beat { to { transform:scaleY(.48); } }
+}
 .navigation-tools button[aria-pressed=true],.navigation-dialog :is(button,.navigation-card):is(:hover,:focus-visible) { background:var(--accent-soft); color:var(--accent); }
 @media(max-width:760px),(pointer:coarse) {
   html[data-glass=on] .navigation-dialog[open] { background:var(--surface); }
@@ -1817,6 +1842,7 @@ a.footer-filing__item:focus-visible { outline: 2px solid var(--accent); outline-
   .navigation-tools { margin-top:10px; padding-top:12px; gap:4px; }
   .navigation-tool-actions { flex:1 1 100%; }
   .navigation-tool-music { margin:8px auto 0; }
+  .navigation-tool-music button { max-width:100%; min-width:min(166px,100%); }
   .navigation-tool-music span { flex:1; }
   .navigation-tool-actions > button { flex:auto; padding:0 6px; }
 }
