@@ -84,3 +84,38 @@ test('native lazy loading preserves the first image, explicit attributes and sel
   assert.equal(output, inert + initial + responsive.replace('<IMG ', '<IMG loading="lazy" ') + '<img loading="lazy" srcset="other.webp 800w"><img data-src="plugin.jpg">');
   assert.equal(lazyArticleImages(output), output);
 });
+
+test('cover tones distinguish pastels from dark artwork and keep remote requests public', async () => {
+  const { palette, publicIP, download } = require('../scripts/lib/cover-tone.cjs');
+  assert.equal(palette('#f7ebd4', '#f7ebd4').light, '#f7ebd4');
+  assert.equal(palette('#f7ebd4', '#f7ebd4').useInk, true);
+  assert.equal(palette('#172737', '#172737').useInk, false);
+  for (const ip of ['127.0.0.1', '169.254.169.254', '10.0.0.7', '192.168.1.1', '::1']) assert.equal(publicIP(ip), false);
+  assert.equal(publicIP('104.21.68.215'), true);
+  for (const url of ['http://example.com/', 'https://127.1/', 'https://[::1]/', 'https://example.com:8080/']) {
+    await assert.rejects(download(new URL(url)), /Unsupported/);
+  }
+});
+
+test('remote tones cache only color, skip hits and keep a stale tone on failure', { skip: !sharp }, async () => {
+  const { remoteTone } = require('../scripts/lib/cover-tone.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'morii-tones-'));
+  try {
+    const src = 'https://cdn.example.com/foo?signature=private';
+    const bytes = await sharp({ create: { width: 160, height: 90, channels: 3, background: '#59ccaf' } }).png().toBuffer();
+    let requests = 0;
+    const read = () => remoteTone(src, sharp, dir, Date.now()+2000, async () => {
+      if (++requests > 1) throw Error('offline');
+      return bytes;
+    });
+    assert.equal(await read(), '#59ccaf');
+    assert.equal(await read(), '#59ccaf');
+    assert.equal(requests, 1);
+    const file = path.join(dir, fs.readdirSync(dir)[0]);
+    const cached = JSON.parse(fs.readFileSync(file));
+    assert.deepEqual(Object.keys(cached), ['color','expires']);
+    fs.writeFileSync(file, JSON.stringify({ ...cached, expires: 0 }));
+    assert.equal(await read(), '#59ccaf');
+    assert.equal(requests, 2);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

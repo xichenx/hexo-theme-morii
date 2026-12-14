@@ -1,4 +1,5 @@
 'use strict';
+const { sampleTone } = require('./cover-tone.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
@@ -9,7 +10,7 @@ const safeURL = value => {
   if (/^[a-z][\w+.-]*:/i.test(value)) { try { if (!/^https?:$/.test(new URL(value).protocol)) return ''; } catch { return ''; } }
   return value;
 };
-function localFile(value, hexo) {
+function localFile(value, hexo, allowVector = false) {
   let name = safeURL(value);
   if (!name) return null;
   if (/^https?:/i.test(name)) { try { const url = new URL(name); if (url.origin !== new URL(hexo.config.url).origin) return null; name = url.pathname; } catch { return null; } }
@@ -17,7 +18,8 @@ function localFile(value, hexo) {
   const root = String(hexo.config.root || '/');
   if (root !== '/' && name.startsWith(root)) name = name.slice(root.length);
   name = name.replace(/^\//, '');
-  if (name.split('/').some(part => part === '..') || !/\.(?:jpe?g|png|webp|avif)$/i.test(name)) return null;
+  const extension = path.extname(name).toLowerCase();
+  if (name.split('/').includes('..') || (!/^(?:\.jpe?g|\.png|\.webp|\.avif)$/.test(extension) && !(allowVector && extension === '.svg'))) return null;
   for (const directory of [hexo.source_dir, path.join(hexo.theme_dir, 'source')]) {
     try {
       const base = fs.realpathSync(directory);
@@ -31,15 +33,15 @@ async function prepare(file, settings, sharp, cacheDirectory) {
   const data = fs.readFileSync(file);
   fs.mkdirSync(cacheDirectory, { recursive: true });
   const sourceHash = createHash('sha256').update(data).update(sharp.versions.sharp).digest('hex').slice(0, 16);
-  const infoPath = path.join(cacheDirectory, `${sourceHash}-info.json`);
+  const infoPath = path.join(cacheDirectory, `${sourceHash}-info-v2.json`);
   let info;
   try { info = JSON.parse(fs.readFileSync(infoPath, 'utf8')); } catch { /* First build or stale cache. */ }
   if (!info || !Number.isInteger(info.width) || !Number.isInteger(info.height) || info.width <= 0 || info.height <= 0 || !/^#[a-f0-9]{6}$/i.test(info.color || '')) {
     const meta = await sharp(data, { limitInputPixels: 40000000 }).metadata();
     if (!meta.width || !meta.height || meta.pages > 1) return null;
     const rotated = [5, 6, 7, 8].includes(meta.orientation);
-    const stats = await sharp(data, { limitInputPixels: 40000000 }).stats();
-    info = { width: rotated ? meta.height : meta.width, height: rotated ? meta.width : meta.height, color: '#' + ['r', 'g', 'b'].map(key => stats.dominant[key].toString(16).padStart(2, '0')).join('') };
+    const color = await sampleTone(sharp(data, { limitInputPixels: 40000000 }));
+    info = { width: rotated ? meta.height : meta.width, height: rotated ? meta.width : meta.height, color };
     fs.writeFileSync(infoPath, JSON.stringify(info));
   }
   const { width, height, color } = info;

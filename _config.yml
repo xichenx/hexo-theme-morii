@@ -258,3 +258,4 @@ images:
   widths: [480, 800, 1200]
   quality: 78
   cover_tone: true  # 封面取色只用于文章头部，保持正文主题色
+  remote_cover_tone: true  # 构建时提取公网 HTTPS 封面主色并缓存
