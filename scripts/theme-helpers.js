@@ -100,6 +100,7 @@ hexo.extend.helper.register('morii_toc_options', page => {
     enabled,
     simple: enabled && simple,
     numbered: enabled && (typeof page.toc_number === 'boolean' ? page.toc_number : config.number === true),
+    expand: typeof page.toc_expand === 'boolean' ? page.toc_expand : config.expand === true,
     scrollPercent: typeof page.toc_scroll_percent === 'boolean' ? page.toc_scroll_percent : config.scroll_percent !== false
   };
 });

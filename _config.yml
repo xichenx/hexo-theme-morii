@@ -120,6 +120,7 @@ article:
   toc:
     enable: true
     number: false # 按正文标题层级显示 1、1.1、2 等章节编号
+    expand: false # 桌面侧栏默认只展开当前章节，设为 true 则展开所有章节
     scroll_percent: true
     style_simple: false # 开启后文章侧栏仅显示目录
   reward:

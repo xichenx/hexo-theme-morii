@@ -18,21 +18,18 @@
   const hint = typeof navigator.share === 'function'
     ? t("可复制链接，或通过系统分享选择应用。")
     : t("当前浏览器不支持系统分享，可复制后粘贴到其他应用。");
-  document.querySelectorAll('[data-share-article], [data-share-section]').forEach(button => {
-    const openSection = button.hasAttribute('data-share-section');
-    if (!openSection) button.hidden = false;
+  document.querySelectorAll('[data-share-article]').forEach(button => {
+    button.hidden = false;
     button.addEventListener('click', () => {
-      const openDialog = document.querySelector('dialog[open]');
-      if (document.documentElement.dataset.printPreview === 'true' || dialog.open || (openDialog && !openDialog.contains(button))) return;
+      if (document.documentElement.dataset.printPreview === 'true' || document.querySelector('dialog[open]')) return;
       const section = article?.dataset.activeSection;
       sectionURL = section ? url.split('#')[0] + '#' + encodeURIComponent(section) : '';
       sectionButton.hidden = !sectionURL;
       opener = button;
-      content.value = (openSection && sectionURL) || url;
+      content.value = url;
       status.textContent = hint;
       session++;
       dialog.showModal();
-      if (openSection && sectionURL) sectionButton.focus();
     });
   });
   const copy = async (text, label) => {

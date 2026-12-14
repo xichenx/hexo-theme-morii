@@ -14,38 +14,6 @@
   updateOutdatedNotice();
   window.addEventListener('pageshow', updateOutdatedNotice);
   const tocContainers = [...document.querySelectorAll('.toc-content')];
-  const tocFilters = tocContainers.flatMap(toc => {
-    const controls = toc.previousElementSibling;
-    const input = controls?.querySelector('[data-toc-query]');
-    if (!input) return [];
-    const status = controls.querySelector('.toc-filter__status');
-    const normalize = value => value.normalize('NFKC').toLowerCase();
-    const apply = () => {
-      const links = [...toc.querySelectorAll('a')];
-      controls.hidden = links.length < 10;
-      const terms = controls.hidden ? [] : normalize(input.value).trim().split(/\s+/).filter(Boolean);
-      toc.classList.toggle('is-filtered', terms.length > 0);
-      let matches = 0;
-      for (const link of links) {
-        const title = normalize(link.textContent);
-        link.hidden = !terms.every(term => title.includes(term));
-        if (!link.hidden) matches++;
-      }
-      status.hidden = !terms.length || matches > 0;
-    };
-    input.addEventListener('input', () => {
-      apply();
-      toc.scrollTop = 0;
-    });
-    input.addEventListener('keydown', event => {
-      if (event.isComposing || event.key !== 'ArrowDown') return;
-      const first = toc.querySelector('a:not([hidden])');
-      if (!first) return;
-      event.preventDefault();
-      first.focus();
-    });
-    return [apply];
-  });
   const progress = document.querySelector('.reading-progress');
   const progressBar = document.querySelector('.reading-progress__bar');
   const progressLabels = [...document.querySelectorAll('[data-reading-percent]')];
@@ -140,7 +108,7 @@
     outlineNeedsSync = false;
     // Keep a long desktop outline in view without moving the article itself.
     const currentLink = desktopToc?.getClientRects().length && currentLinks.find(link => desktopToc.contains(link));
-    if (currentLink && !desktopToc.classList.contains('is-filtered')) {
+    if (currentLink) {
       const container = desktopToc.getBoundingClientRect();
       const current = currentLink.getBoundingClientRect();
       if (current.top < container.top || current.bottom > container.bottom) {
@@ -233,7 +201,7 @@
     });
     tocContainers.forEach(toc => {
       if (!headings.length) { toc.textContent = t("这篇文章暂无目录"); return; }
-      toc.replaceChildren(...headings.map((heading, index) => {
+      const links = headings.map((heading, index) => {
         const link = document.createElement('a');
         link.href = `#${encodeURIComponent(heading.id)}`;
         const label = heading.cloneNode(true);
@@ -241,20 +209,34 @@
         link.textContent = label.textContent;
         if (numbers) link.dataset.tocNumber = numbers[index];
         const depth = levels[index] - baseLevel;
-        if (depth > 0) link.className = depth > 1 ? 'toc-sub toc-deep' : 'toc-sub';
+        if (toc !== desktopToc && depth > 0) link.className = depth > 1 ? 'toc-sub toc-deep' : 'toc-sub';
         return link;
-      }));
+      });
+      if (toc !== desktopToc) {
+        toc.replaceChildren(...links);
+        return;
+      }
+      const list = document.createElement('ol');
+      const parents = [];
+      links.forEach((link, index) => {
+        const level = levels[index];
+        while (parents.length && parents.at(-1).level >= level) parents.pop();
+        const parent = parents.at(-1);
+        const entry = document.createElement('li');
+        entry.append(link);
+        if (parent && !parent.children) {
+          parent.children = document.createElement('ol');
+          parent.entry.append(parent.children);
+        }
+        (parent?.children || list).append(entry);
+        parents.push({ level, entry });
+      });
+      toc.replaceChildren(list);
     });
     linksByHash = new Map();
     currentSection = undefined;
     currentLinks = [];
-    if (shareDialog) {
-      delete article.dataset.activeSection;
-      if (typeof shareDialog.showModal === 'function') {
-        document.querySelectorAll('[data-share-section]').forEach(button => { button.hidden = !headings.length; });
-      }
-    }
-    tocFilters.forEach(apply => apply());
+    if (shareDialog) delete article.dataset.activeSection;
     tocContainers.forEach(toc => toc.querySelectorAll('a').forEach(link => {
       if (!linksByHash.has(link.hash)) linksByHash.set(link.hash, []);
       linksByHash.get(link.hash).push(link);

@@ -3,6 +3,28 @@ const { test, expect } = require('@playwright/test');
 const { installHooks, ready } = require('./helpers.cjs');
 installHooks(test);
 
+test('desktop TOC keeps the active text clear and reveals other links on interaction', async ({ page, viewport }) => {
+  test.skip(viewport.width <= 960);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await ready(page, 'posts/layout-stress/');
+  const card = page.locator('.toc-card');
+  const active = card.locator('a[aria-current="location"]');
+  const sibling = card.locator('a:not([aria-current])', { hasText: '调试参考' });
+  await expect(active).toHaveCSS('font-size', viewport.width <= 1100 ? '18px' : '20px');
+  await expect(active).toHaveCSS('font-weight', '700');
+  await expect(sibling).toHaveCSS('font-size', viewport.width <= 1100 ? '15px' : '16px');
+  await expect(active).toHaveCSS('filter', 'none');
+  await expect(sibling).toHaveCSS('filter', 'blur(0.65px)');
+  await card.hover();
+  await expect(sibling).toHaveCSS('filter', 'none');
+  await page.mouse.move(0, 0);
+  await sibling.focus();
+  await expect(sibling).toHaveCSS('filter', 'none');
+  await sibling.blur();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(sibling).toHaveCSS('filter', 'none');
+});
+
 test('scrolling within a long section does not rewrite the active TOC link', async ({ page }) => {
   await ready(page, 'posts/layout-stress/');
   const headings = page.locator('.article-body :is(h1,h2,h3,h4,h5,h6)');
@@ -50,7 +72,7 @@ test('article settings can hide the whole outline or just its percentage', async
   if (mobile) await expect(toc).toBeHidden();
 });
 
-test('the outline keeps hierarchical numbers when filtering and navigating', async ({ page, viewport }) => {
+test('the outline keeps hierarchical numbers when folding and navigating', async ({ page, viewport }) => {
   await ready(page, 'posts/layout-stress/');
   const mobile = viewport.width <= 960;
   if (mobile) await page.locator('[data-reading-toc]').click();
@@ -60,9 +82,19 @@ test('the outline keeps hierarchical numbers when filtering and navigating', asy
   await expect(links.nth(1)).toHaveAttribute('data-toc-number', '1.1');
   await expect(links.nth(2)).toHaveAttribute('data-toc-number', '1.2');
   await expect(links.nth(3)).toHaveAttribute('data-toc-number', '2');
-  await outline.getByRole('searchbox').fill('调试参考');
   const match = links.filter({ hasText: '调试参考' });
-  await expect(links.filter({ visible: true })).toHaveCount(1);
+  if (!mobile) {
+    await expect(match).toBeVisible();
+    await page.locator('.article-body h2').nth(1).evaluate(heading => {
+      scrollTo({ top: scrollY + heading.getBoundingClientRect().top - 110, behavior: 'instant' });
+    });
+    await expect(links.nth(3)).toHaveAttribute('aria-current', 'location');
+    await expect(match).toBeHidden();
+    await links.first().click();
+    await expect(match).toBeVisible();
+  }
+  await expect(outline.getByRole('searchbox')).toHaveCount(0);
+  await expect(outline.locator('[data-share-section]')).toHaveCount(0);
   await expect(match).toHaveAttribute('data-toc-number', '1.2');
   const hash = await match.getAttribute('href');
   await match.click();

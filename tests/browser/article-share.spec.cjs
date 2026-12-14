@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { installHooks, ready } = require('./helpers.cjs');
 installHooks(test);
 
-test('share current section follows the reading position on desktop and mobile', async ({ page, viewport }) => {
+test('the article share panel can copy the current section', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: {
       writeText: async () => { throw Error('Clipboard denied'); }
@@ -16,16 +16,15 @@ test('share current section follows the reading position on desktop and mobile',
     return node.id;
   });
   await expect(article).toHaveAttribute('data-active-section', id);
-  const mobile = viewport.width <= 960;
-  if (mobile) await page.locator('[data-reading-toc]').click();
-  const opener = page.locator(mobile ? '#reading-toc-dialog' : '.toc-card').locator('[data-share-section]');
-  await opener.click();
+  const opener = page.locator('[data-share-article]');
+  await opener.evaluate(button => button.click());
   const dialog = page.locator('#article-share-dialog');
   const field = dialog.locator('textarea');
   const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
   await expect(dialog).toBeVisible();
-  await expect(field).toHaveValue(canonical + '#' + encodeURIComponent(id));
+  await expect(field).toHaveValue(canonical);
   await dialog.locator('#article-share-section').click();
+  await expect(field).toHaveValue(canonical + '#' + encodeURIComponent(id));
   await expect(field).toBeFocused();
   expect(await field.evaluate(node => node.selectionEnd - node.selectionStart)).toBe((await field.inputValue()).length);
   expect(new URL(page.url()).hash).toBe('');
