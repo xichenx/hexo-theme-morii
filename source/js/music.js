@@ -166,7 +166,37 @@
       clearTimeout(audioTimeout);
       audioTimeout = undefined;
     };
+    // Only the persistent audio document owns the lock-screen session.
+    const session = navigator.mediaSession;
+    let sessionTrack;
+    const sessionArtwork = track => {
+      if (!track.cover) return [];
+      const artwork = [{ src: track.cover }];
+      // Meting's QQ thumbnail is only 90px. Keep it as a fallback for lock screens.
+      const { searchParams } = new URL(track.cover);
+      const album = searchParams.get('id');
+      if (track.qqId && searchParams.get('server') === 'tencent' && searchParams.get('type') === 'pic' && /^[a-z0-9]{14}$/i.test(album)) {
+        artwork.unshift({ src: 'https://y.gtimg.cn/music/photo_new/T002R500x500M000' + album + '.jpg', sizes: '500x500', type: 'image/jpeg' });
+      }
+      return artwork;
+    };
+    const syncSession = track => {
+      if (!session || !window.MediaMetadata || sessionTrack === track) return;
+      try {
+        session.metadata = track ? new MediaMetadata({
+          title: track.title, artist: track.artist,
+          artwork: sessionArtwork(track)
+        }) : null;
+      } catch { return; }
+      sessionTrack = track;
+      for (const [action, direction] of [['previoustrack', -1], ['nexttrack', 1]]) {
+        try {
+          session.setActionHandler(action, track && state.tracks.length > 1 ? () => api.step(direction) : null);
+        } catch { /* Some browsers support metadata but not track controls. */ }
+      }
+    };
     const failAudio = message => {
+      syncSession();
       clearAudioTimeout();
       state.playing = false;
       state.audioPending = false;
@@ -260,6 +290,7 @@
     player.addEventListener('playing', () => {
       if (state.audioFailed) return;
       clearAudioTimeout(); state.audioPending = false; state.playing = true;
+      syncSession(state.tracks[state.current]);
       state.status = t("正在播放：{0}", state.tracks[state.current]?.title || ''); emit();
     });
     player.addEventListener('pause', () => {
@@ -278,7 +309,7 @@
     player.addEventListener('ended', () => {
       if (state.mode === 2) { player.currentTime = 0; play(state.current); }
       else if (state.current < state.tracks.length - 1 || state.mode === 1 || state.mode === 3) play(nextIndex(1));
-      else { state.playing = false; state.status = t("已听完全部曲目。"); emit(); }
+      else { syncSession(); state.playing = false; state.status = t("已听完全部曲目。"); emit(); }
     });
     api = {
       state, player, parseLyrics,
@@ -423,6 +454,9 @@
     const bindNavigation = doc => {
       if (boundDocuments.has(doc)) return;
       boundDocuments.add(doc);
+      doc.addEventListener('playing', event => {
+        if (event.target !== player && player.paused && !event.target.muted) syncSession();
+      }, true);
       doc.addEventListener('click', event => {
         if (!state.activated || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const link = event.target.closest?.('a[href]');

@@ -478,3 +478,39 @@ test('quick playback loads once, skips only restricted QQ tracks and stops after
   assert.match(api.state.status, /浏览器/);
   assert.equal(api.state.audioPending, false);
 });
+
+test('lock screen follows actual playback and releases artwork for other media', async () => {
+  const dom = browser(musicMarkup({ title: '音乐', tracks: [
+    { title: 'A', artist: '甲', url: '/one.mp3', cover: '/one.jpg' },
+    { title: 'B', artist: '乙', url: '/two.mp3', cover: '' }
+  ] }));
+  const { window } = dom;
+  const handlers = {};
+  const session = { metadata: null, setActionHandler(action, callback) { handlers[action] = callback; } };
+  Object.defineProperty(window.navigator, 'mediaSession', { value: session });
+  window.MediaMetadata = class { constructor(data) { Object.assign(this, data); } };
+  const player = window.document.querySelector('#music-player');
+  player.play = async () => player.dispatchEvent(new window.Event('playing'));
+  window.eval(script('music.js'));
+  assert.equal(session.metadata, null);
+  await window.MoriiMusic.play(0);
+  assert.equal(session.metadata.title, 'A');
+  assert.equal(session.metadata.artist, '甲');
+  assert.equal(session.metadata.artwork[0].src, 'https://blog.example.test/one.jpg');
+  player.dispatchEvent(new window.Event('pause'));
+  assert.equal(session.metadata.title, 'A');
+  await handlers.nexttrack();
+  assert.equal(session.metadata.title, 'B');
+  assert.equal(session.metadata.artwork.length, 0);
+  await handlers.previoustrack();
+  assert.equal(session.metadata.title, 'A');
+  const reader = window.document.createElement('audio');
+  window.document.body.append(reader);
+  reader.dispatchEvent(new window.Event('playing'));
+  assert.equal(session.metadata, null);
+  assert.equal(handlers.nexttrack, null);
+  await window.MoriiMusic.play(0);
+  player.dispatchEvent(new window.Event('error'));
+  assert.equal(session.metadata, null);
+  dom.window.close();
+});
