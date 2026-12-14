@@ -37,6 +37,31 @@ test('search keeps the background at its scroll position while results can scrol
     expect(await pageOffset()).toBe(600);
   }
   const results = dialog.locator('.search-scroll');
+  if (hasTouch) {
+    // WebKit has no Playwright swipe API. Exercise the actual cancelable handler in both engines.
+    const gestures = await dialog.evaluate(panel => {
+      const list = panel.querySelector('.search-scroll');
+      const drag = (target, dx, dy) => {
+        const dispatch = (type, x, y) => {
+          const event = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(event, 'touches', { value: [{ clientX: x, clientY: y }] });
+          return target.dispatchEvent(event);
+        };
+        dispatch('touchstart', 100, 100);
+        return dispatch('touchmove', 100 + dx, 100 + dy);
+      };
+      list.scrollTop = 0;
+      const top = drag(list, 0, 30);
+      const inward = drag(list, 0, -30);
+      list.scrollTop = list.scrollHeight;
+      const bottom = drag(list, 0, -30);
+      list.scrollTop = 0;
+      return { top, inward, bottom, backdrop: drag(panel, 0, 30),
+        header: drag(panel.querySelector('.search-header'), 0, -30),
+        horizontal: drag(panel.querySelector('.search-suggestions'), 30, 1) };
+    });
+    expect(gestures).toEqual({ top: false, inward: true, bottom: false, backdrop: false, header: false, horizontal: true });
+  }
   const list = await results.boundingBox();
   const resultX = Math.floor(list.x + list.width / 2);
   const resultY = Math.floor(list.y + list.height / 2);

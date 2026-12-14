@@ -195,6 +195,21 @@
     return searchScript;
   };
   document.getElementById('search-retry')?.addEventListener('click', () => { if (!searchReady) loadSearch(); });
+  let touch;
+  dialog?.addEventListener('touchstart', event => {
+    touch = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  dialog?.addEventListener('touchmove', event => {
+    if (!dialog.open || !touch || event.touches.length !== 1) return;
+    const next = event.touches[0];
+    const dy = next.clientY - touch.clientY;
+    const dx = next.clientX - touch.clientX;
+    touch = next;
+    if (!event.cancelable || Math.abs(dx) > Math.abs(dy)) return;
+    const list = event.target.closest('.search-scroll');
+    if (list && (dy > 0 ? list.scrollTop > 0 : list.scrollTop + list.clientHeight < list.scrollHeight - 1)) return;
+    event.preventDefault();
+  }, { passive: false });
   const openSearch = () => {
     if (root.dataset.printPreview === 'true') return;
     if (!dialog || dialog.open) return;
@@ -202,7 +217,7 @@
     if (navigation?.open) navigation.close();
     closeMenu();
     dialog.showModal();
-    input?.focus();
+    input?.focus({ preventScroll: true });
     if (searchReady || !dialog.dataset.searchScript) dialog.dispatchEvent(new Event('morii:search-open'));
     else loadSearch();
   };

@@ -1,7 +1,7 @@
 html:has(#search-dialog[open]) { overflow: hidden; overscroll-behavior: none; }
 .search-dialog { width: min(820px, calc(var(--safe-width) - 32px)); height: min(740px, calc(var(--safe-height) - 48px)); max-height: none; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 25px 80px #0f183540; }
-.search-dialog::backdrop { background: #111c368c; backdrop-filter: blur(4px); }
-.search-dialog[open] { display: flex; flex-direction: column; }
+.search-dialog::backdrop { touch-action: none; background: #111c368c; backdrop-filter: blur(4px); }
+.search-dialog[open] { overscroll-behavior: none; display: flex; flex-direction: column; }
 .search-header { flex: 0 0 auto; padding: 24px 28px 20px; border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 0 0, var(--accent-soft), transparent 70%); }
 .search-dialog .search-dialog__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 .search-dialog h2 { margin: 4px 0 0; font-size: 25px; line-height: 1.4; letter-spacing: -.04em; }
@@ -22,7 +22,7 @@ html:has(#search-dialog[open]) { overflow: hidden; overscroll-behavior: none; }
 .search-suggestions > span { color: var(--muted); margin-right: 3px; }
 .search-suggestions button { border: 1px solid var(--line); border-radius: 20px; padding: 3px 9px; background: var(--surface); color: var(--muted); font-size: inherit; }
 .search-suggestions button:hover { border-color: var(--accent); color: var(--accent); }
-.search-scroll { min-height: 0; flex: 1; overflow: auto; padding: 0 20px 18px; overscroll-behavior: contain; }
+.search-scroll { min-height: 0; flex: 1; overflow: auto; padding: 0 20px 18px; overscroll-behavior: none; }
 .search-results-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 10px 10px; }
 .search-results-heading strong { font-size: 12px; }
 .search-results-heading p { margin: 0; font-size: 11px; color: var(--muted); }
