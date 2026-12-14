@@ -78,3 +78,48 @@ test('invalid audio exposes recovery and valid audio switches the vector play ic
     expect((await page.locator('.music-room').boundingBox()).height).toBeGreaterThanOrEqual(viewport.height);
   }
 });
+
+test('floating music clears article controls directly and during continuous playback', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.route('https://music.example.test/playlist', route => route.fulfill({
+    headers: { 'access-control-allow-origin': '*' },
+    json: [{ title: '连续播放测试曲目', url: prefix + 'test-audio/valid.wav' }]
+  }));
+  await ready(page, 'posts/layout-stress/');
+  await page.locator('#navigation-open').tap();
+  await page.locator('[data-control-music]').tap();
+  await expect(page.locator('[data-control-music]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#navigation-close').tap();
+  const capsule = page.locator('.music-capsule');
+  const check = async view => {
+    await view.locator('body').evaluate(body => body.ownerDocument.defaultView.scrollTo({ top: 1100, behavior: 'instant' }));
+    for (const selector of ['[data-reading-toc]', '#back-to-top']) {
+      const button = view.locator(selector);
+      await expect(button).toBeVisible();
+      await button.tap({ trial: true });
+      const box = await capsule.boundingBox();
+      expect(box.y + box.height + 8).toBeLessThanOrEqual((await button.boundingBox()).y);
+    }
+  };
+  for (const [width, height] of [[320,568],[393,852],[844,390]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator('html').evaluate(root => root.style.setProperty('--safe-bottom', '34px'));
+    await check(page);
+  }
+  await page.evaluate(() => {
+    const link = document.createElement('a');
+    link.href = '../../archives/';
+    document.body.append(link);
+    link.click();
+  });
+  const frame = page.frameLocator('#morii-site-frame');
+  await expect(frame.locator('main')).toBeVisible();
+  await frame.locator('body').evaluate(body => {
+    const link = body.ownerDocument.createElement('a');
+    link.href = '../posts/layout-stress/?continued=1';
+    body.append(link);
+    link.click();
+  });
+  await expect(frame.locator('body.is-reading')).toBeVisible();
+  await check(frame);
+});

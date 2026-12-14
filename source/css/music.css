@@ -77,7 +77,17 @@ body.is-music { background-color: var(--chrome-inverse); }
 .music-room button:focus-visible, .music-room a:focus-visible, .music-room input:focus-visible { outline: 2px solid #d4c4ff; outline-offset: 4px; }
 #morii-audio-hub > audio { display: none; }
 .music-float { position: fixed; z-index: 1100; bottom: calc(20px + var(--safe-bottom)); left: calc(20px + var(--safe-left)); max-width: calc(var(--safe-width) - 40px); color: var(--ink); }
-.is-music .music-float { display: none; }
+.is-music:not(.music-shell-active) .music-float { display: none; }
+/* Keep the bottom row available for the article outline and back-to-top buttons. */
+.reading-focus body:not(.music-shell-active) .music-float { bottom:calc(78px + var(--safe-bottom)); }
+@media (max-width: 960px) {
+  /* The floating player can outlive its page during continuous playback. */
+  .music-float {
+    bottom:calc(78px + var(--safe-bottom));
+    left:calc(16px + var(--safe-left));
+    max-width:calc(var(--safe-width) - 32px);
+  }
+}
 .music-capsule { position: relative; isolation: isolate; display: flex; align-items: center; height: 42px; max-width: 100%; padding: 0 6px; overflow: hidden; border: 1px solid var(--line); border-radius: 40px; background: var(--surface); box-shadow: 0 4px 16px #26233b18; transition: background .3s, color .3s, border-color .3s; }
 .music-float.is-playing .music-capsule { color: white; border-color: var(--accent); background: var(--accent); animation: music-capsule-glow 5s ease-in-out infinite; }
 .music-capsule-progress { position: absolute; z-index: -1; inset: 0; background: #ffffff2e; transform: scaleX(0); transform-origin: left; pointer-events: none; transition: transform .25s linear; }
@@ -156,7 +166,6 @@ body.is-music { background-color: var(--chrome-inverse); }
   .music-transport .music-toggle { width: 48px; height: 48px; }
   .music-transport #music-mode { width: 42px; }
   .music-volume { width: 44px; }
-  .music-float { bottom: 20px; left: 16px; max-width: calc(100vw - 32px); }
   .music-float-track { max-width: 112px; }
   .music-float.is-expanded #music-capsule-lyrics { width: min(150px, calc(100vw - 245px)); margin: 0 4px; }
   .music-float.is-expanded .music-float-track { max-width: 96px; }
