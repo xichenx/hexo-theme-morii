@@ -77,6 +77,15 @@
     background:linear-gradient(105deg,var(--post-tone) 2%,color-mix(in srgb,var(--post-tone) 72%,transparent) 38%,transparent 85%),
       linear-gradient(transparent 55%,var(--post-tone) 105%)
   }
+  @media (prefers-reduced-motion:no-preference){
+    html[data-motion=on] .post-hero-media[data-image-state=loading]::before{
+      content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffffff30,transparent 70%);
+      animation:hero-sheen 1.8s ease-in-out 3
+    }
+    html[data-motion=on] .post-hero-media[data-image-state=ready] .article-cover{animation:hero-reveal .65s ease-out}
+    @keyframes hero-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+    @keyframes hero-reveal{from{opacity:0;transform:scale(1.11)}}
+  }
   .post-hero-media[data-image-state=loading]{background:none;animation:none}
   .post-hero-media[data-image-state=error]{display:none}
   .article-header.has-cover-placeholder{
