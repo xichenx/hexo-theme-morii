@@ -91,6 +91,11 @@ test('floating music clears article controls directly and during continuous play
   await expect(page.locator('[data-control-music]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#navigation-close').tap();
   const capsule = page.locator('.music-capsule');
+  for (const action of ['previous', 'next']) {
+    const button = capsule.locator('[data-music-action="' + action + '"]');
+    await expect(button).toHaveText('');
+    await expect(button.locator('svg')).toBeVisible();
+  }
   const check = async view => {
     await view.locator('body').evaluate(body => body.ownerDocument.defaultView.scrollTo({ top: 1100, behavior: 'instant' }));
     for (const selector of ['[data-reading-toc]', '#back-to-top']) {

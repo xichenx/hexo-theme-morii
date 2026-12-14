@@ -12,8 +12,12 @@
         span(data-music-title) #{morii_t("未选择音乐")}
       p#music-capsule-lyrics(data-music-mini-lyric aria-hidden='true') #{morii_t("让音乐陪你继续探索。")}
       .music-float-actions
-        button(type='button' data-music-action='previous' aria-label=morii_t("上一首")) ⏮
-        button(type='button' data-music-action='next' aria-label=morii_t("下一首")) ⏭
+        button(type='button' data-music-action='previous' aria-label=morii_t("上一首"))
+          svg(viewBox='0 0 24 24' width='20' height='20' aria-hidden='true' focusable='false' fill='currentColor')
+            path(d='M6 5h2v14H6zM18 5v14L9 12z')
+        button(type='button' data-music-action='next' aria-label=morii_t("下一首"))
+          svg(viewBox='0 0 24 24' width='20' height='20' aria-hidden='true' focusable='false' fill='currentColor')
+            path(d='M16 5h2v14h-2zM6 5v14l9-7z')
         if morii_has_page('/music/')
           a(href=url_for('/music/') aria-label=morii_t("打开音乐馆") title=morii_t("打开完整音乐馆")) ♫
       button.music-float-resume(type='button' data-music-action='toggle') #{morii_t("播放音乐")}
