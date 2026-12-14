@@ -239,3 +239,28 @@ test('a long outline supports direct keyboard navigation', async ({ page, viewpo
   }
   await noOverflow(page);
 });
+
+test('quick navigation stays centered inside the safe area on phones', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await ready(page, 'posts/layout-stress/');
+  for (const [width,height,top,right,bottom,left] of [[393,852,54,0,34,0],[320,568,0,0,0,0],[844,390,0,21,21,54]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator('html').evaluate((root, insets) => {
+      for (const [side, px] of Object.entries(insets)) root.style.setProperty('--safe-' + side, px + 'px');
+    }, { top, right, bottom, left });
+    await page.locator('#navigation-open').tap();
+    const dialog = page.locator('#navigation-dialog');
+    await expect(dialog).toBeVisible();
+    const box = await dialog.boundingBox();
+    expect(Math.abs(2 * box.x + box.width - width - left + right)).toBeLessThan(2);
+    expect(Math.abs(2 * box.y + box.height - height - top + bottom)).toBeLessThan(2);
+    expect(box.width).toBeLessThanOrEqual(width - left - right - 24);
+    expect(box.height).toBeLessThanOrEqual(height - top - bottom - 24);
+    const content = dialog.locator('.navigation-content');
+    expect(await content.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await content.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(dialog.locator('#navigation-close')).toBeInViewport();
+    await dialog.locator('#navigation-close').tap();
+    await expect(dialog).toBeHidden();
+  }
+});
