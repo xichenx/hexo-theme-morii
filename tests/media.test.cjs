@@ -15,6 +15,7 @@ function fixture(album = '') {
   thumbnails.id = 'image-thumbnails';
   thumbnails.hidden = true;
   dialog.append(thumbnails);
+  window.MoriiShowModal = (panel, ready) => { panel.showModal(); ready?.(); };
   dialog.showModal = () => { dialog.open = true; };
   dialog.close = () => { dialog.open = false; dialog.dispatchEvent(new window.Event('close')); };
   const stage = document.getElementById('image-stage');

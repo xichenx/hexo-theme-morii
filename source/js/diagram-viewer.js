@@ -172,8 +172,9 @@
     document.body.append(dialog);
     dialog.addEventListener('close', restore, { once: true });
     window.addEventListener('beforeprint', print, { once: true });
-    dialog.showModal();
-    fit();
-    observer?.observe(stage);
+    window.MoriiShowModal(dialog, () => {
+      fit();
+      observer?.observe(stage);
+    });
   };
 })();

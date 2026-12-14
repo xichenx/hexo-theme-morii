@@ -1,6 +1,5 @@
 .diagram-viewer{width:min(1100px,calc(var(--safe-width) - 24px));height:min(820px,calc(var(--safe-height) - 24px));max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink)}
 .diagram-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
-.diagram-viewer::backdrop{background:#070d1cc7}
 .diagram-viewer-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;border-bottom:1px solid var(--line)}
 .diagram-viewer-tools button{min-width:44px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .diagram-viewer-tools button:last-child{margin-inline-start:auto}

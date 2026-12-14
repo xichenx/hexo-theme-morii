@@ -39,9 +39,10 @@
     tocTrigger.hidden = false;
     tocTrigger.addEventListener('click', () => {
       if (document.documentElement.dataset.printPreview === 'true' || document.querySelector('dialog[open]')) return;
-      tocDialog.showModal();
-      const current = tocDialog.querySelector('[aria-current]');
-      if (current && !current.hidden) current.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+      window.MoriiShowModal(tocDialog, () => {
+        const current = tocDialog.querySelector('[aria-current]');
+        if (current && !current.hidden) current.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+      });
     });
     document.getElementById('reading-toc-close')?.addEventListener('click', () => tocDialog.close());
     tocDialog.addEventListener('click', event => { if (event.target === tocDialog) tocDialog.close(); });
@@ -149,7 +150,7 @@
     tools.append(trigger);
 
     trigger.addEventListener('click', () => {
-      if (document.querySelector('dialog[open]') || document.documentElement.dataset.printPreview === 'true') return;
+      if (document.querySelector('dialog[open],dialog[data-opening]') || document.documentElement.dataset.printPreview === 'true') return;
       const dialog = document.createElement('dialog');
       dialog.className = 'code-dialog';
       dialog.setAttribute('aria-label', t("代码阅读窗口"));
@@ -183,7 +184,7 @@
       content.append(block);
       dialog.append(close, tools, content);
       shell.append(dialog);
-      dialog.showModal();
+      window.MoriiShowModal(dialog);
       window.addEventListener('beforeprint', print, { once: true });
     });
   };

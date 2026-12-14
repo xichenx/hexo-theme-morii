@@ -29,7 +29,7 @@
       content.value = url;
       status.textContent = hint;
       session++;
-      dialog.showModal();
+      window.MoriiShowModal(dialog);
     });
   });
   const copy = async (text, label) => {
@@ -64,5 +64,5 @@
   });
   document.getElementById('article-share-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => { session++; opener?.focus(); });
+  dialog.addEventListener('close', () => { session++; opener?.focus({ preventScroll: true }); });
 })();

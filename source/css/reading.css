@@ -196,7 +196,7 @@
 }
 .reading-toc-trigger{display:none;position:fixed;z-index:20;left:calc(20px + var(--safe-left));bottom:calc(20px + var(--safe-bottom));align-items:center;gap:12px;padding:11px 17px;border:1px solid var(--line);border-radius:30px;color:var(--ink);background:var(--surface);box-shadow:var(--shadow);font-size:13px;font-weight:700}
 .reading-toc-dialog{width:min(440px,calc(var(--safe-width) - 28px));max-height:min(75dvh,calc(var(--safe-height) - 20px));padding:22px;border:1px solid var(--line);border-radius:20px;color:var(--ink);background:var(--surface)}
-.reading-toc-dialog::backdrop{background:#111c368f;backdrop-filter:blur(4px)}
+.reading-toc-dialog::backdrop{backdrop-filter:blur(4px)}
 .reading-toc-dialog .toc-content{max-height:55dvh}
 .reading-focus .reading-layout{grid-template-columns:minmax(0,960px)}
 .reading-focus .reading-toc-trigger:not([hidden]){display:flex}

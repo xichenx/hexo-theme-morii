@@ -181,9 +181,9 @@
     if (index < 0) { images = [image]; index = 0; }
     buildThumbnails(gallery);
     render();
-    if (!dialog.open) dialog.showModal();
-    syncThumbnails();
-    applyZoom();
+    const syncPreview = () => { syncThumbnails(); applyZoom(); };
+    if (dialog.open) syncPreview();
+    else window.MoriiShowModal(dialog, syncPreview);
   };
   zoomIn?.addEventListener('click', () => setScale(scale + .5));
   zoomOut?.addEventListener('click', () => setScale(scale - .5));

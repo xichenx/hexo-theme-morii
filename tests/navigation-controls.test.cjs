@@ -11,6 +11,7 @@ test('navigation controls reuse reading preferences, bookmark and the existing a
   const settings = pug.renderFile(path.join(__dirname, '../layout/includes/reading-settings.pug'), { theme: {}, morii_t: key => key });
   const dom = new JSDOM(`<button id="navigation-open"></button><button id="theme-toggle"></button><button data-save-post="/post/" aria-pressed="false"></button><article class="article-body"></article>${settings}${markup}`, { url: 'https://example.test/post/', runScripts: 'outside-only' });
   const w = dom.window, d = w.document, dialog = d.getElementById('navigation-dialog');
+  w.MoriiShowModal = (panel, ready) => { panel.showModal(); ready?.(); };
   dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; dialog.dispatchEvent(new w.Event('close')); };
   const toggle = d.getElementById('theme-toggle'); toggle.addEventListener('click', () => { d.documentElement.dataset.theme = d.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; });
   const saved = d.querySelector('[data-save-post]'); saved.addEventListener('click', () => saved.setAttribute('aria-pressed', String(saved.getAttribute('aria-pressed') !== 'true')));

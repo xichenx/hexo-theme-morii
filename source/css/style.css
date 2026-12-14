@@ -111,6 +111,26 @@ button{
   margin:auto var(--gutter-right) auto var(--gutter-left)
 }
 dialog:modal{inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)}
+/* The same eight-digit sRGB color drives the backdrop and mobile browser tint. */
+dialog,dialog::backdrop{--modal-overlay:#111c368f}
+.search-dialog,.search-dialog::backdrop{--modal-overlay:#111c368c}
+.navigation-dialog,.navigation-dialog::backdrop{--modal-overlay:#111c36a6}
+.lightbox,.lightbox::backdrop{--modal-overlay:#070d1ce0}
+:is(.diagram-viewer,.code-dialog),:is(.diagram-viewer,.code-dialog)::backdrop{--modal-overlay:#070d1cc7}
+dialog::backdrop{background:var(--modal-overlay)}
+@media (max-width:800px), (pointer:coarse){
+  html[data-modal-tint]{background-color:var(--modal-chrome)}
+  html[data-modal-tint] .site-header{
+    background:var(--modal-chrome)!important;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none
+  }
+  html[data-modal-tint] .site-header__inner{opacity:var(--modal-transmission)}
+  /* The sticky header is already tinted. Blend into the actual overlay below it. */
+  html[data-modal-tint] dialog::backdrop{
+    background:linear-gradient(transparent calc(var(--header-height) - 12px),var(--modal-chrome) var(--header-height),var(--modal-overlay) calc(var(--header-height) + 12px))
+  }
+}
 .site-shell{
   min-height:100vh;
   display:flex;
@@ -418,7 +438,7 @@ html[data-theme=dark] .feature-card{background:var(--surface)}
 .about-lead .social-link--github .social-link__badge { color: #24292f; }
 .about-lead .social-brand-image { position: static; inset: auto; width: 18px; height: 18px; margin: 0; border: 0; border-radius: 0; }
 .social-dialog { width: min(390px, calc(var(--safe-width) - 30px)); max-height: min(86vh,calc(var(--safe-height) - 20px)); padding: 34px 28px 26px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); text-align: center; }
-.social-dialog::backdrop { background: #111c368f; backdrop-filter: blur(5px); }
+.social-dialog::backdrop { backdrop-filter: blur(5px); }
 #social-dialog-close { position: absolute; top: 10px; right: 10px; }
 .social-dialog h2 { margin: 14px 0 10px; font-size: 25px; }
 #social-dialog-description, #social-qr-status, #social-qr-account { color: var(--muted); font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
@@ -1354,7 +1374,7 @@ a.footer-filing__item:focus-visible { outline: 2px solid var(--accent); outline-
 .back-to-top[data-back-top-percent]{width:44px;height:44px;padding:0;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
 .article-body img[role=button], .photo-card img, .essay-images img { cursor: zoom-in; }
 .lightbox { width: min(1100px, calc(var(--safe-width) - 28px)); max-width: none; max-height: 92vh; padding: 40px 20px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); }
-.lightbox::backdrop { background: rgba(7, 13, 28, .88); backdrop-filter: blur(8px); }
+.lightbox::backdrop { backdrop-filter: blur(8px); }
 .lightbox #image-close { position: absolute; right: 12px; top: 10px; }
 .lightbox figure { margin: 0; }
 .lightbox img { max-height: 76vh; width: auto; max-width: 100%; object-fit: contain; margin: auto; }
@@ -1727,7 +1747,7 @@ a.footer-filing__item:focus-visible { outline: 2px solid var(--accent); outline-
 .print-source { display: none; }
 .article-tools { gap: 12px; flex-wrap: wrap; }
 .article-share-dialog { width: min(480px, calc(var(--safe-width) - 28px)); max-height: min(85vh,calc(var(--safe-height) - 20px)); overflow: auto; box-sizing: border-box; padding: 26px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); }
-.article-share-dialog::backdrop { background: #111c368f; backdrop-filter: blur(5px); }
+.article-share-dialog::backdrop { backdrop-filter: blur(5px); }
 .article-share-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .article-share-top h2 { margin: 0; font-size: 22px; }
 .article-share-title { color: var(--muted); line-height: 1.7; overflow-wrap: anywhere; }
@@ -1746,7 +1766,7 @@ a.footer-filing__item:focus-visible { outline: 2px solid var(--accent); outline-
 }
 .navigation-dialog { width: min(860px, calc(var(--safe-width) - 30px)); max-height: min(88vh,calc(var(--safe-height) - 20px)); padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .navigation-dialog:focus,.navigation-dialog :focus { outline: none; }
-.navigation-dialog::backdrop { background: rgba(17,28,54,.65); backdrop-filter: blur(8px); }
+.navigation-dialog::backdrop { backdrop-filter: blur(8px); }
 .navigation-dialog__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 24px; }
 .navigation-dialog__header h2 { font-size: 30px; line-height: 1.3; letter-spacing: -.04em; margin: 9px 0; }
 .navigation-dialog__header p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }

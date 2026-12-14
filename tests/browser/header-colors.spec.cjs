@@ -189,3 +189,57 @@ test('phone chrome and navigation switch together at the top and while scrolled'
   await expect(header).toHaveCSS('background-color', homePaint[colorScheme]);
   await expect(root).toHaveCSS('background-color', homePaint[colorScheme]);
 });
+
+test('mobile dialogs tint the header by their own overlay and restore the current theme', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch);
+  await ready(page, 'posts/layout-stress/');
+  const root = page.locator('html');
+  const header = page.locator('.site-header');
+  const chrome = page.locator('meta[name="theme-color"]');
+  const blend = (base, overlay) => {
+    const alpha = parseInt(overlay.slice(-2), 16) / 255;
+    const rgb = [1,3,5].map(i => Math.round(parseInt(base.slice(i,i+2),16) * (1-alpha) + parseInt(overlay.slice(i,i+2),16) * alpha));
+    return '#' + rgb.map(c => c.toString(16).padStart(2,'0')).join('');
+  };
+  const check = async (base, overlay) => {
+    await expect(chrome).toHaveAttribute('content', blend(base, overlay));
+    await expect(header).toHaveCSS('background-color', await root.evaluate(el => getComputedStyle(el).backgroundColor));
+  };
+  const base = await chrome.getAttribute('content');
+  await page.click('#navigation-open');
+  await expect(page.locator('#navigation-dialog')).toBeVisible();
+  await check(base, '#111c36a6');
+  await page.click('#navigation-dialog [data-control="theme-toggle"]');
+  const next = await chrome.getAttribute('data-' + await root.getAttribute('data-theme'));
+  expect(next).not.toBe(base);
+  await check(next, '#111c36a6');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#search-dialog')).toBeVisible();
+  await check(next, '#111c368c');
+  await page.click('#search-close');
+  await expect(chrome).toHaveAttribute('content', next);
+  for (const [selector, overlay] of [['[data-reading-toc]', '#111c368f'], ['[data-share-article]', '#111c368f']]) {
+    await page.locator(selector).evaluate(el => el.click());
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await check(next, overlay);
+    await page.keyboard.press('Escape');
+    await expect(chrome).toHaveAttribute('content', next);
+  }
+  // Exercise lazy dialogs without depending on third-party media or QR data.
+  for (const [name, overlay] of [
+    ['social-dialog', '#111c368f'], ['lightbox', '#070d1ce0'],
+    ['code-dialog', '#070d1cc7'], ['diagram-viewer', '#070d1cc7']
+  ]) {
+    await page.evaluate(className => {
+      const panel = document.createElement('dialog');
+      panel.className = className;
+      panel.id = 'modal-test';
+      document.body.append(panel);
+      window.MoriiShowModal(panel);
+    }, name);
+    await expect(page.locator('#modal-test[open]')).toHaveCount(1);
+    await check(next, overlay);
+    await page.locator('#modal-test').evaluate(panel => { panel.close(); panel.remove(); });
+    await expect(chrome).toHaveAttribute('content', next);
+  }
+});

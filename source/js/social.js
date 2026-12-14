@@ -16,7 +16,7 @@
     image.alt = t("{0}关注二维码", button.dataset.socialName);
     image.src = button.dataset.socialQr;
     document.getElementById('social-qr-original').href = button.dataset.socialQr;
-    dialog.showModal();
+    window.MoriiShowModal(dialog);
   }));
   image.addEventListener('load', () => { status.textContent = t("使用对应应用扫一扫关注"); });
   image.addEventListener('error', () => {
@@ -26,5 +26,5 @@
   });
   document.getElementById('social-dialog-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => { image.removeAttribute('src'); opener?.focus(); });
+  dialog.addEventListener('close', () => { image.removeAttribute('src'); opener?.focus({ preventScroll: true }); });
 })();

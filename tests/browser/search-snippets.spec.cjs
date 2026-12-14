@@ -141,7 +141,7 @@ test('phone status area matches the search backdrop and restores the page tint',
     await expect(page.locator('#search-dialog')).toBeVisible();
     const { tint, background } = await page.locator('#search-dialog').evaluate((dialog, base) => {
       const ctx = document.createElement('canvas').getContext('2d');
-      for (const color of [base, getComputedStyle(dialog, '::backdrop').getPropertyValue('--search-overlay').trim()]) {
+      for (const color of [base, getComputedStyle(dialog, '::backdrop').getPropertyValue('--modal-overlay').trim()]) {
         ctx.fillStyle = color;
         ctx.fillRect(0, 0, 1, 1);
       }

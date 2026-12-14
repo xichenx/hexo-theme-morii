@@ -7,6 +7,7 @@
   const mobileLayout = typeof matchMedia === 'function' ? matchMedia('(max-width: 800px), (pointer: coarse)') : null;
   const homeChrome = root.hasAttribute('data-home-chrome');
   const articleChrome = root.hasAttribute('data-article-cover');
+  let activeModal;
   const syncChrome = () => {
     if (!chrome || document.body.classList.contains('music-shell-active')) return;
     const inverse = !siteHeader?.hasAttribute('data-header-past-backdrop') && chrome.dataset.inverse;
@@ -19,16 +20,47 @@
       : chrome.dataset[root.dataset.theme]);
     // Safari paints outside the dialog backdrop. Use the same tint for the top edge and sticky header.
     let tint = color;
-    if (root.hasAttribute('data-search-active') && mobileLayout?.matches && /^#[0-9a-f]{6}$/i.test(color)) {
-      const overlay = [17, 28, 54]; // #111c368c in search.css
-      tint = '#' + color.slice(1).match(/../g).map((channel, i) =>
-        Math.round((parseInt(channel, 16) * 115 + overlay[i] * 140) / 255).toString(16).padStart(2, '0')
+    const overlay = activeModal && mobileLayout?.matches
+      ? getComputedStyle(activeModal).getPropertyValue('--modal-overlay').trim() : '';
+    const masked = /^#[0-9a-f]{8}$/i.test(overlay) && /^#[0-9a-f]{6}$/i.test(color);
+    root.toggleAttribute('data-modal-tint', masked);
+    if (masked) {
+      const alpha = parseInt(overlay.slice(7), 16) / 255;
+      const rgb = hex => hex.slice(1, 7).match(/../g).map(part => parseInt(part, 16));
+      const mask = rgb(overlay);
+      tint = '#' + rgb(color).map((v, i) =>
+        Math.round(v * (1 - alpha) + mask[i] * alpha).toString(16).padStart(2, '0')
       ).join('');
-      root.style.setProperty('--search-chrome', tint);
+      root.style.setProperty('--modal-chrome', tint);
+      root.style.setProperty('--modal-transmission', 1 - alpha);
     } else {
-      root.style.removeProperty('--search-chrome');
+      root.style.removeProperty('--modal-chrome');
+      root.style.removeProperty('--modal-transmission');
     }
     if (tint && chrome.content !== tint) chrome.content = tint;
+  };
+  window.MoriiShowModal = (panel, onOpen) => {
+    if (panel.open || activeModal?.hasAttribute('data-opening')) return;
+    const previous = activeModal?.open ? activeModal : null;
+    activeModal = panel;
+    panel.setAttribute('data-opening', '');
+    syncChrome();
+    const release = () => {
+      if (activeModal !== panel || panel.open) return;
+      activeModal = previous?.open ? previous : null;
+      syncChrome();
+    };
+    const show = () => {
+      panel.removeAttribute('data-opening');
+      if (!panel.isConnected) return release();
+      panel.showModal();
+      panel.addEventListener('close', release, { once: true });
+      onOpen?.();
+    };
+    // Give Safari one paint before the document becomes inert.
+    if (mobileLayout?.matches && window.CSS?.supports('-webkit-touch-callout', 'none')) {
+      requestAnimationFrame(() => requestAnimationFrame(show));
+    } else show();
   };
   // Hidden dialogs, motion and the inactive music capsule do not block first paint.
   document.querySelectorAll('link[data-deferred-style]').forEach(link => { link.media = 'all'; });
@@ -237,7 +269,6 @@
     viewportFrame = undefined;
     resetSearchViewport();
     root.removeAttribute('data-search-active');
-    syncChrome();
     if (searchOffset !== undefined && window.scrollY !== searchOffset) {
       window.scrollTo({ top: searchOffset, behavior: 'instant' });
     }
@@ -259,7 +290,6 @@
     event.preventDefault();
   }, { passive: false });
   const showSearch = () => {
-    dialog.showModal();
     if (viewport && mobileLayout?.matches) {
       viewport.addEventListener('resize', queueSearchFit);
       viewport.addEventListener('scroll', queueSearchFit);
@@ -271,17 +301,13 @@
   };
   const openSearch = () => {
     if (root.dataset.printPreview === 'true') return;
-    if (!dialog || dialog.open || root.hasAttribute('data-search-active')) return;
+    if (!dialog || dialog.open || activeModal?.hasAttribute('data-opening') || root.hasAttribute('data-search-active')) return;
     const navigation = document.getElementById('navigation-dialog');
     if (navigation?.open) navigation.close();
     closeMenu();
     searchOffset = window.scrollY;
     root.setAttribute('data-search-active', '');
-    syncChrome();
-    // iOS samples the top edge before the modal makes the document inert.
-    if (mobileLayout?.matches && window.CSS?.supports('-webkit-touch-callout', 'none')) {
-      requestAnimationFrame(() => requestAnimationFrame(showSearch));
-    } else showSearch();
+    window.MoriiShowModal(dialog, showSearch);
   };
   document.querySelectorAll('#search-open, [data-open-search]').forEach(button => button.addEventListener('click', openSearch));
   document.getElementById('search-close')?.addEventListener('click', () => dialog?.close());

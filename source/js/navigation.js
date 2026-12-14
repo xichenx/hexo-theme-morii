@@ -90,16 +90,17 @@
     document.getElementById('menu-toggle')?.setAttribute('aria-expanded', 'false');
     document.getElementById('menu-toggle')?.setAttribute('aria-label', t("打开菜单"));
     document.querySelector('.site-nav')?.classList.remove('is-open');
-    dialog.showModal();
-    button.setAttribute('aria-expanded', 'true');
-    document.getElementById('navigation-close')?.focus();
+    window.MoriiShowModal(dialog, () => {
+      button.setAttribute('aria-expanded', 'true');
+      document.getElementById('navigation-close')?.focus();
+    });
   };
   button.addEventListener('click', open);
   document.getElementById('navigation-close')?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => {
     button.setAttribute('aria-expanded', 'false');
-    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && dialog.open) { event.preventDefault(); dialog.close(); return; }
