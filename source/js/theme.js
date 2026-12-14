@@ -17,7 +17,18 @@
     const color = inverse || (homeScrolled || articleScrolled
       ? (dark ? chrome.dataset.scrolledDark : chrome.dataset.scrolledLight)
       : chrome.dataset[root.dataset.theme]);
-    if (color && chrome.content !== color) chrome.content = color;
+    // Safari paints outside the dialog backdrop. Use the same tint for the top edge and sticky header.
+    let tint = color;
+    if (root.hasAttribute('data-search-active') && mobileLayout?.matches && /^#[0-9a-f]{6}$/i.test(color)) {
+      const overlay = [17, 28, 54]; // #111c368c in search.css
+      tint = '#' + color.slice(1).match(/../g).map((channel, i) =>
+        Math.round((parseInt(channel, 16) * 115 + overlay[i] * 140) / 255).toString(16).padStart(2, '0')
+      ).join('');
+      root.style.setProperty('--search-chrome', tint);
+    } else {
+      root.style.removeProperty('--search-chrome');
+    }
+    if (tint && chrome.content !== tint) chrome.content = tint;
   };
   // Hidden dialogs, motion and the inactive music capsule do not block first paint.
   document.querySelectorAll('link[data-deferred-style]').forEach(link => { link.media = 'all'; });
@@ -225,6 +236,8 @@
     if (viewportFrame !== undefined) cancelAnimationFrame(viewportFrame);
     viewportFrame = undefined;
     resetSearchViewport();
+    root.removeAttribute('data-search-active');
+    syncChrome();
     if (searchOffset !== undefined && window.scrollY !== searchOffset) {
       window.scrollTo({ top: searchOffset, behavior: 'instant' });
     }
@@ -258,12 +271,17 @@
   };
   const openSearch = () => {
     if (root.dataset.printPreview === 'true') return;
-    if (!dialog || dialog.open) return;
+    if (!dialog || dialog.open || root.hasAttribute('data-search-active')) return;
     const navigation = document.getElementById('navigation-dialog');
     if (navigation?.open) navigation.close();
     closeMenu();
     searchOffset = window.scrollY;
-    showSearch();
+    root.setAttribute('data-search-active', '');
+    syncChrome();
+    // iOS samples the top edge before the modal makes the document inert.
+    if (mobileLayout?.matches && window.CSS?.supports('-webkit-touch-callout', 'none')) {
+      requestAnimationFrame(() => requestAnimationFrame(showSearch));
+    } else showSearch();
   };
   document.querySelectorAll('#search-open, [data-open-search]').forEach(button => button.addEventListener('click', openSearch));
   document.getElementById('search-close')?.addEventListener('click', () => dialog?.close());

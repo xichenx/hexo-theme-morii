@@ -128,3 +128,33 @@ test('software keyboard fits the search panel without rewinding Safari during a 
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(600);
   await expect(dialog).not.toHaveAttribute('data-keyboard', '');
 });
+
+test('phone status area matches the search backdrop and restores the page tint', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch);
+  for (const route of ['', 'posts/welcome/', 'music/']) {
+    await ready(page, route);
+    const root = page.locator('html');
+    const meta = page.locator('meta[name="theme-color"]');
+    const original = await meta.getAttribute('content');
+    const paint = await root.evaluate(el => getComputedStyle(el).backgroundColor);
+    await page.click('#search-open');
+    await expect(page.locator('#search-dialog')).toBeVisible();
+    const { tint, background } = await page.locator('#search-dialog').evaluate((dialog, base) => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      for (const color of [base, getComputedStyle(dialog, '::backdrop').getPropertyValue('--search-overlay').trim()]) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      const rgb = [...ctx.getImageData(0,0,1,1).data].slice(0,3);
+      return { tint: document.querySelector('meta[name="theme-color"]').content, background: rgb };
+    }, original);
+    expect(tint).not.toEqual(original);
+    const channels = tint.slice(1).match(/../g).map(ch => parseInt(ch, 16));
+    channels.forEach((value, i) => expect(Math.abs(value - background[i])).toBeLessThanOrEqual(1));
+    await expect(root).toHaveCSS('background-color', 'rgb(' + channels.join(', ') + ')');
+    await expect(page.locator('.site-header')).toHaveCSS('background-color', 'rgb(' + channels.join(', ') + ')');
+    await page.click('#search-close');
+    await expect(meta).toHaveAttribute('content', original);
+    await expect(root).toHaveCSS('background-color', paint);
+  }
+});

@@ -1,6 +1,6 @@
-html:has(#search-dialog[open]) { overflow: hidden; overscroll-behavior: none; }
+html[data-search-active] { overflow: hidden; overscroll-behavior: none; background-color: var(--search-chrome, var(--frame-chrome, var(--chrome-color))); }
 .search-dialog { width: min(820px, calc(var(--safe-width) - 32px)); height: min(740px, calc(var(--safe-height) - 48px)); max-height: none; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 25px 80px #0f183540; }
-.search-dialog::backdrop { touch-action: none; background: #111c368c; backdrop-filter: blur(4px); }
+.search-dialog::backdrop { touch-action: none; --search-overlay: #111c368c; background: var(--search-overlay); backdrop-filter: blur(4px); }
 .search-dialog[open] { overscroll-behavior: none; display: flex; flex-direction: column; }
 .search-header { flex: 0 0 auto; padding: 24px 28px 20px; border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 0 0, var(--accent-soft), transparent 70%); }
 .search-dialog .search-dialog__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
@@ -93,3 +93,16 @@ html:has(#search-dialog[open]) { overflow: hidden; overscroll-behavior: none; }
 .search-dialog[data-keyboard] #search-input { padding-block: 8px; }
 .search-dialog[data-keyboard] :is(.search-scope,.search-category) { margin-top: 6px; }
 .search-dialog[data-keyboard] :is(.search-suggestions,.search-footer) { display: none; }
+
+@media (max-width:800px), (pointer:coarse) {
+  /* Safari samples the sticky header. Paint its tint once, then start the backdrop below it. */
+  html[data-search-active]:has(#search-dialog) .site-header {
+    background: var(--search-chrome, var(--chrome-color));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html[data-search-active] .site-header__inner { opacity: .45; }
+  .search-dialog::backdrop {
+    background: linear-gradient(transparent calc(var(--header-height) - 12px), var(--search-chrome) var(--header-height), var(--search-overlay) calc(var(--header-height) + 12px));
+  }
+}
