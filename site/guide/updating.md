@@ -1,10 +1,12 @@
 # 更新 Morii 主题
 
-本指南的目标版本为 **v1.1.4**。升级后可以验证电影院播放、Mermaid 图表预览和新版目录。[v1.1.4 更新日志](https://github.com/xichenx/hexo-theme-morii/blob/v1.1.4/CHANGELOG.md#114)
+本指南的目标版本为 **v1.1.5**。本次更新涉及文章封面、快捷导航、音乐播放和手机端弹窗。[v1.1.5 更新日志](https://github.com/xichenx/hexo-theme-morii/blob/v1.1.5/CHANGELOG.md#115)
 
-从较旧版本升级时，也可参考 [Morii 1.1 系列升级指南](/guide/upgrade-1-1)中的首页和阅读设置检查清单。
+从较旧版本升级时，也可参考 [Morii 1.1 系列升级指南](/guide/upgrade-1-1)中的配置变更和验证清单。
 
 在博客根目录确认主题安装位置。如果存在 `themes/morii/`，Hexo 优先使用该目录。如果只有 `node_modules/hexo-theme-morii/`，就按 npm 安装方式更新。
+
+升级前请先确认[天气定位、外链封面取色和使用统计的默认行为](/guide/upgrade-1-1#changes)。
 
 ## 1. 先备份自己的内容
 
@@ -35,7 +37,7 @@ npm install --save-exact hexo-theme-morii@latest
 npm list hexo-theme-morii
 ```
 
-此命令安装 npm 上的最新正式版，并将实际版本号写入依赖。需要固定到 v1.1.4 时，可将 `@latest` 改为 `@1.1.4`。
+此命令安装 npm 上的最新正式版，并将实际版本号写入依赖。需要固定到 v1.1.5 时，可将 `@latest` 改为 `@1.1.5`。
 
 ### Git 安装
 
@@ -46,11 +48,11 @@ git -C themes/morii status --short --branch
 git -C themes/morii pull --ff-only
 ```
 
-如果主题检出的是发布标签，可以用下面的命令升级到 v1.1.4。有主题源码改动时，先备份或提交，再更新。站点设置可以统一放在博客根目录的 `_config.morii.yml` 中。
+如果主题检出的是发布标签，可以用下面的命令升级到 v1.1.5。有主题源码改动时，先备份或提交，再更新。站点设置可以统一放在博客根目录的 `_config.morii.yml` 中。
 
 ```bash
 git -C themes/morii fetch --tags
-git -C themes/morii switch --detach v1.1.4
+git -C themes/morii switch --detach v1.1.5
 ```
 
 ## 4. 重新生成并检查
@@ -83,7 +85,7 @@ hexo server
 | 评论、时钟、电影、Meting | 默认关闭 | 原先只填写地址或 ID、依赖默认开启的配置，补上对应 `enable: true` |
 | GitHub 日历 | 未设置用户时关闭 | 配置自己的 `user` 并显式设置 `enable: true`；旧 `githubcalendar` 兼容入口保留 |
 | 朋友圈接口、备案、运行时间 | 不预填作者资料；备案与运行时间默认关闭 | 填自己的值并显式开启需要的模块 |
-| `clock` 坐标 | 不预填城市与坐标 | 仅 `enable: true` 显示站点时区的时钟；完整经纬度才请求天气 |
+| `clock` 坐标 | 不预填城市与坐标 | 启用后默认按访客 IP 估算城市。只想显示站点天气时设置 `location_mode: fixed` 并填写经纬度 |
 
 如果曾整份复制旧版 `_config.yml` 到个人覆盖文件，里面的示例账号仍会保留。请自行检查并删除不需要的示例；新版默认值不会清空你的显式配置。
 

@@ -8,9 +8,30 @@ next:
 
 # 升级 Morii 1.1 系列
 
-这份指南适用于已经在用 Morii 的博客，以下以 **v1.1.4** 为例。首次接入可从[安装教程](/guide/getting-started)开始。
+这份指南适用于已经在用 Morii 的博客，以下以 **v1.1.5** 为例。首次接入可从[安装教程](/guide/getting-started)开始。
 
-[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.4 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.4)
+[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.5 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.5)
+
+## 从 v1.1.4 升级前先看这三项 {#changes}
+
+保留博客根目录的 `_config.morii.yml`。如果想沿用原来的行为，在首次构建前把需要的字段合并到已有配置中，同名配置块只保留一个。
+
+| 功能 | v1.1.5 的默认行为 | 如何调整 |
+| --- | --- | --- |
+| [天气卡片](/config/widgets) | 卡片仍默认关闭。已启用时，访客浏览器会向 IP125 请求估算城市，定位失败再用站点坐标。 | 要固定城市，设置 `clock.location_mode: fixed` 并保留经纬度。 |
+| [文章封面](/config/content) | 构建时会尝试读取公网 HTTPS 封面并缓存主色，首次构建可能更慢。 | 设置 `images.remote_cover_tone: false` 可关闭外链取色，保留本地取色。 |
+| 主题使用统计 | 部署或 CI 生成成功后，默认向 Morii 统计服务发送站点散列标识、版本和构建来源。统计不记录地区。 | 不希望上报时，设置 `usage.enable: false`。 |
+
+下面的示例同时关闭这三项自动行为，可以只选需要的部分。
+
+```yaml
+clock:
+  location_mode: fixed
+images:
+  remote_cover_tone: false
+usage:
+  enable: false
+```
 
 ## 1. 备份并确认安装方式
 
@@ -34,14 +55,14 @@ npm list hexo-theme-morii
 
 ```bash [Git 安装]
 git -C themes/morii status --short --branch
-git -C themes/morii fetch origin tag v1.1.4
-git -C themes/morii switch --detach v1.1.4
+git -C themes/morii fetch origin tag v1.1.5
+git -C themes/morii switch --detach v1.1.5
 git -C themes/morii describe --tags --exact-match
 ```
 
 :::
 
-npm 会下载当前标记为 `latest` 的版本，并将实际版本号写入 `package.json` 和锁文件。要复现 v1.1.4，可以将 `@latest` 改为 `@1.1.4`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.4`。切换前先保存主题源码中的本地改动。
+npm 会下载当前标记为 `latest` 的版本，并将实际版本号写入 `package.json` 和锁文件。要复现 v1.1.5，可以将 `@latest` 改为 `@1.1.5`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.5`。切换前先保存主题源码中的本地改动。
 
 ## 3. 按需调整首页
 
@@ -65,7 +86,8 @@ npx hexo server
 ```
 
 1. **首页**。检查主卡、推广卡或手账卡是否符合设置。手机上打开「从这里开始」的入口，确认链接能到对应页面。
-2. **文章**。打开一篇有封面、目录或代码的文章，检查顶栏滚动后的可读性、目录位置和已有阅读配置。[文章设置](/config/article)
-3. **内页与服务**。如果启用了电影院，试试打开详情、切换分集和重新加载片源。打开一篇含 Mermaid 的文章，检查图表预览。打开搜索弹窗，确认列表可滚动，关闭后仍在原阅读位置。
+2. **文章**。分别打开有封面和无封面的文章，检查头图、手机顶栏和深浅色切换。目录跟随当前章节，章节链接移到分享面板。字号调节已移除，专注阅读仍可用。[文章设置](/config/article)
+3. **内页与服务**。如果启用了电影院，试试打开详情、切换分集和重新加载片源。打开一篇含 Mermaid 的文章，直接点击图表放大并试着下载 SVG。打开搜索弹窗，确认列表可滚动，软键盘弹出时背景不跟着滚动，关闭后仍在原阅读位置。
+4. **音乐**。若已启用音乐，在快捷导航点击播放胶囊，切到文章页后检查上一首、下一首按钮和目录入口。
 
 本地验证通过后，按博客现有的[发布流程](/guide/publishing)重新上线。如果通过 Git 自动部署，npm 安装的博客需提交更新后的 `package.json` 和 `package-lock.json`；以 Git 子模块安装主题的博客需提交更新后的子模块引用。
