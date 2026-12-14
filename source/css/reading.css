@@ -248,10 +248,8 @@
 .article-diagram{margin:24px 0;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
 .article-diagram-image{overflow:auto;text-align:center}
 .article-diagram-image svg{max-width:100%;height:auto}
-.article-diagram-image--zoomable{cursor:zoom-in}
-.article-diagram-open{min-height:44px;margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
-.article-diagram summary,.enhancement-retry{color:var(--brand-color);font-size:13px;cursor:pointer}
-.article-diagram details{margin-top:12px}
+.article-diagram-image--zoomable{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:zoom-in}
+.enhancement-retry{color:var(--brand-color);font-size:13px;cursor:pointer}
 .morii-math[data-display=true]{display:block;overflow-x:auto;margin:24px 0}
 .math-copy-actions{margin:-12px 0 20px;text-align:end}
 .math-copy-actions textarea{display:block;width:100%;margin-top:8px;color:var(--ink);background:var(--surface);font:inherit}

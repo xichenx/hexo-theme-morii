@@ -37,15 +37,15 @@ test('Mermaid fences are detected by default and the renderer waits until the di
   await expect(page.locator('.article-diagram svg')).toHaveCount(2);
   await expect(page.locator('.article-diagram svg title').last()).toHaveText('sequenceDiagram');
   expect(requests).toBe(1);
-  await page.locator('.article-diagram summary').first().click();
-  await expect(page.locator('.article-diagram pre').first()).toHaveText('flowchart TD\n  A[开始] --> B[结束]');
+  await expect(page.locator('.article-diagram details, .article-diagram-open')).toHaveCount(0);
   await noOverflow(page);
 
   const figure = page.locator('.article-diagram').first();
   const trigger = figure.getByRole('button', { name: '放大查看' });
   const dialog = page.getByRole('dialog', { name: '图表预览' });
   expect(viewerAssets).toHaveLength(0);
-  await figure.locator('.article-diagram-image').click();
+  await expect(trigger.locator('svg')).toHaveCount(1);
+  await trigger.click();
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('svg title')).toHaveText('flowchart');
   expect(viewerAssets).toHaveLength(2);
@@ -88,6 +88,9 @@ test('Mermaid fences are detected by default and the renderer waits until the di
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(figure.locator('svg')).toHaveCount(1);
-  await expect(figure.locator('details')).toHaveJSProperty('open', true);
+  await trigger.press('Enter');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
   expect(requests).toBe(1);
 });

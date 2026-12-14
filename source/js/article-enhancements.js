@@ -81,36 +81,31 @@
           const { svg } = await mermaid.render(`morii-diagram-${++diagramSerial}`, item.code);
           if (!item.root.isConnected || item.root.dataset.diagramViewing) continue;
           const figure = document.createElement('figure'); figure.className = 'article-diagram';
-          const image = document.createElement('div'); image.className = 'article-diagram-image'; image.innerHTML = svg;
-          const source = document.createElement('details'); source.open = item.root.querySelector('details')?.open || false;
-          const summary = document.createElement('summary'); summary.textContent = t("查看图表源码");
-          const pre = document.createElement('pre'); pre.textContent = item.code;
-          source.append(summary, pre); figure.append(image, source);
-          if (script.dataset.diagramViewer && typeof window.HTMLDialogElement?.prototype.showModal === 'function') {
-            const trigger = document.createElement('button');
-            trigger.type = 'button';
-            trigger.className = 'article-diagram-open';
-            trigger.textContent = t("放大查看");
-            trigger.setAttribute('aria-haspopup', 'dialog');
-            trigger.addEventListener('click', async () => {
-              if (trigger.disabled || document.querySelector('dialog[open]') || document.documentElement.dataset.printPreview === 'true') return;
-              trigger.disabled = true;
+          const zoomable = script.dataset.diagramViewer && typeof window.HTMLDialogElement?.prototype.showModal === 'function';
+          const image = document.createElement(zoomable ? 'button' : 'div');
+          image.className = 'article-diagram-image';
+          image.innerHTML = svg;
+          figure.append(image);
+          if (zoomable) {
+            image.type = 'button';
+            image.classList.add('article-diagram-image--zoomable');
+            image.setAttribute('aria-label', t("放大查看"));
+            image.setAttribute('aria-haspopup', 'dialog');
+            image.addEventListener('click', async () => {
+              if (image.hasAttribute('aria-busy') || document.querySelector('dialog[open]') || document.documentElement.dataset.printPreview === 'true') return;
+              image.setAttribute('aria-busy', 'true');
               try {
                 await loadDiagramViewer();
-                trigger.disabled = false;
-                trigger.textContent = t("放大查看");
+                image.setAttribute('aria-label', t("放大查看"));
                 if (figure.isConnected && !document.querySelector('dialog[open]') && document.documentElement.dataset.printPreview !== 'true') {
-                  window.MoriiDiagramViewer(figure, image, trigger, t, renderDiagrams);
+                  window.MoriiDiagramViewer(figure, image, t, renderDiagrams);
                 }
               } catch {
-                trigger.textContent = t("渲染失败，点击重试");
+                image.setAttribute('aria-label', t("渲染失败，点击重试"));
               } finally {
-                trigger.disabled = false;
+                image.removeAttribute('aria-busy');
               }
             });
-            image.classList.add('article-diagram-image--zoomable');
-            image.addEventListener('click', () => trigger.click());
-            image.after(trigger);
           }
           if (item.root.nextElementSibling?.matches('.enhancement-retry')) item.root.nextElementSibling.remove();
           item.root.replaceWith(figure); item.root = figure; item.theme = selectedTheme;

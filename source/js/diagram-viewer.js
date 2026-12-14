@@ -21,7 +21,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  window.MoriiDiagramViewer = (figure, image, trigger, t, onClose) => {
+  window.MoriiDiagramViewer = (figure, image, t, onClose) => {
     const svg = image.querySelector('svg');
     if (!svg) return;
     const original = svg.getBoundingClientRect();
@@ -159,7 +159,7 @@
       image.style.removeProperty('min-height');
       delete figure.dataset.diagramViewing;
       dialog.remove();
-      trigger.focus({ preventScroll: true });
+      image.focus({ preventScroll: true });
       onClose();
     }
     function print() {

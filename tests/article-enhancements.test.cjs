@@ -117,15 +117,15 @@ test('display math copies the original LaTeX and offers it for manual selection 
   } finally { w.close(); }
 });
 
-test('diagrams redraw for theme changes while keeping one figure and the source disclosure state', async () => {
+test('diagrams redraw for theme changes while keeping one figure and hiding the rendered source', async () => {
   const dom = new JSDOM('<article class="article-body"><pre class="morii-diagram-source">graph TD; A-->B;</pre></article><script id="config" data-mermaid="/mermaid.js"></script>', { runScripts: 'outside-only' });
   const w = dom.window; const themes = []; const ids = []; let fail = false;
   Object.defineProperty(w.document, 'currentScript', { value: w.document.getElementById('config'), configurable: true });
   w.mermaid = { initialize: options => themes.push(options.theme), render: async (id, code) => { assert.match(code, /A-->B/); ids.push(id); if (fail) throw Error('retry'); return { svg: `<svg id="${id}"><title>Graph</title></svg>` }; } };
   w.eval(source); await new Promise(resolve => setImmediate(resolve));
-  w.document.querySelector('.article-diagram details').open = true;
+  assert.equal(w.document.querySelector('.article-diagram details'), null);
   w.document.documentElement.dataset.theme = 'dark'; await new Promise(resolve => setImmediate(resolve));
-  assert.equal(themes.at(-1), 'dark'); assert.equal(w.document.querySelectorAll('.article-diagram').length, 1); assert.equal(w.document.querySelector('details').open, true);
+  assert.equal(themes.at(-1), 'dark'); assert.equal(w.document.querySelectorAll('.article-diagram').length, 1); assert.equal(w.document.querySelector('.article-diagram details'), null);
   fail = true; w.document.documentElement.dataset.theme = 'light'; await new Promise(resolve => setImmediate(resolve));
   assert.ok(w.document.querySelector('.article-diagram svg')); assert.ok(w.document.querySelector('.enhancement-retry'));
   fail = false; w.document.querySelector('.enhancement-retry').click(); await new Promise(resolve => setImmediate(resolve));
