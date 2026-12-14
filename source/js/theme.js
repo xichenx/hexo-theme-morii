@@ -195,6 +195,41 @@
     return searchScript;
   };
   document.getElementById('search-retry')?.addEventListener('click', () => { if (!searchReady) loadSearch(); });
+  // Let Safari pan to the input. Rewinding every scroll fights the software keyboard.
+  const viewport = window.visualViewport;
+  let searchOffset, viewportFrame;
+  const resetSearchViewport = () => {
+    dialog.removeAttribute('data-keyboard');
+    dialog.style.removeProperty('--search-height');
+    dialog.style.removeProperty('--search-top');
+  };
+  const fitSearch = () => {
+    viewportFrame = undefined;
+    if (!dialog.open) return;
+    const height = Math.round(viewport.height);
+    const gap = window.innerHeight - height;
+    if (viewport.scale !== 1 || gap < 100) {
+      if (dialog.hasAttribute('data-keyboard')) resetSearchViewport();
+      return;
+    }
+    const top = Math.max(0, Math.min(gap, Math.round(viewport.offsetTop)));
+    dialog.toggleAttribute('data-keyboard', true);
+    dialog.style.setProperty('--search-height', height + 'px');
+    dialog.style.setProperty('--search-top', top + 'px');
+  };
+  const queueSearchFit = () => { viewportFrame ??= requestAnimationFrame(fitSearch); };
+  dialog?.addEventListener('close', () => {
+    if (dialog.open) return;
+    viewport?.removeEventListener('resize', queueSearchFit);
+    viewport?.removeEventListener('scroll', queueSearchFit);
+    if (viewportFrame !== undefined) cancelAnimationFrame(viewportFrame);
+    viewportFrame = undefined;
+    resetSearchViewport();
+    if (searchOffset !== undefined && window.scrollY !== searchOffset) {
+      window.scrollTo({ top: searchOffset, behavior: 'instant' });
+    }
+    searchOffset = undefined;
+  });
   let touch;
   dialog?.addEventListener('touchstart', event => {
     touch = event.touches.length === 1 ? event.touches[0] : null;
@@ -210,16 +245,25 @@
     if (list && (dy > 0 ? list.scrollTop > 0 : list.scrollTop + list.clientHeight < list.scrollHeight - 1)) return;
     event.preventDefault();
   }, { passive: false });
+  const showSearch = () => {
+    dialog.showModal();
+    if (viewport && mobileLayout?.matches) {
+      viewport.addEventListener('resize', queueSearchFit);
+      viewport.addEventListener('scroll', queueSearchFit);
+      queueSearchFit();
+    }
+    input?.focus({ preventScroll: true });
+    if (searchReady || !dialog.dataset.searchScript) dialog.dispatchEvent(new Event('morii:search-open'));
+    else loadSearch();
+  };
   const openSearch = () => {
     if (root.dataset.printPreview === 'true') return;
     if (!dialog || dialog.open) return;
     const navigation = document.getElementById('navigation-dialog');
     if (navigation?.open) navigation.close();
     closeMenu();
-    dialog.showModal();
-    input?.focus({ preventScroll: true });
-    if (searchReady || !dialog.dataset.searchScript) dialog.dispatchEvent(new Event('morii:search-open'));
-    else loadSearch();
+    searchOffset = window.scrollY;
+    showSearch();
   };
   document.querySelectorAll('#search-open, [data-open-search]').forEach(button => button.addEventListener('click', openSearch));
   document.getElementById('search-close')?.addEventListener('click', () => dialog?.close());

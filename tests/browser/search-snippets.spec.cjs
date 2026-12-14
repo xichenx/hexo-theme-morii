@@ -97,3 +97,34 @@ test('a search result shows separated highlighted passages and opens the article
   await links.first().click();
   await expect(page).toHaveURL(/\/layout\/posts\/search-matches\/$/);
 });
+
+test('software keyboard fits the search panel without rewinding Safari during a pan', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch);
+  await ready(page, 'posts/layout-stress/');
+  await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+  await page.click('#search-open');
+  const dialog = page.locator('#search-dialog');
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperties(visualViewport, {
+      height: { configurable: true, value: 340 },
+      offsetTop: { configurable: true, value: 32 }
+    });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(dialog).toHaveAttribute('data-keyboard', '');
+  const bounds = await dialog.boundingBox();
+  expect(bounds.y).toBeGreaterThanOrEqual(32);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(372);
+  expect((await dialog.locator('.search-scroll').boundingBox()).height).toBeGreaterThan(100);
+  await expect(page.locator('#search-input')).toBeFocused();
+  await page.evaluate(async () => {
+    scrollTo({ top: 640, behavior: 'instant' });
+    visualViewport.dispatchEvent(new Event('scroll'));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  expect(await page.evaluate(() => scrollY)).toBe(640);
+  await page.click('#search-close');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(600);
+  await expect(dialog).not.toHaveAttribute('data-keyboard', '');
+});
