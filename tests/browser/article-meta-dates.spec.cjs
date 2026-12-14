@@ -14,20 +14,20 @@ test('article header dates and reading metrics render without client scripts', a
   await page.locator('html').evaluate((html, theme) => { html.dataset.theme = theme; }, colorScheme);
   const cover = hero.locator('.post-hero-media');
   const title = hero.locator('h1');
-  await expect(hero).toHaveAttribute('data-header-backdrop', 'surface');
+  await expect(hero).toHaveAttribute('data-header-backdrop', 'article');
   await expect(page.locator('html')).not.toHaveAttribute('data-chrome-inverse', '');
   await expect(cover).toHaveCSS('position', 'absolute');
   await expect(cover).toHaveCSS('mask-image', /linear-gradient/);
   await expect(cover.locator('img')).toHaveCSS('object-fit', 'cover');
   const coverBox = await cover.boundingBox();
   const titleBox = await title.boundingBox();
-  if (viewport.width <= 760) {
-    expect(coverBox.width).toBeCloseTo(page.viewportSize().width, 0);
-    expect(coverBox.y).toBeLessThan(titleBox.y);
-  } else {
-    expect(coverBox.x).toBeGreaterThan(titleBox.x);
-    expect(coverBox.x + coverBox.width).toBeCloseTo(viewport.width, 0);
-  }
+  expect(coverBox.width).toBeCloseTo(page.viewportSize().width, 0);
+  expect(coverBox.x).toBeLessThan(titleBox.x);
+  expect(coverBox.y).toBeLessThan(titleBox.y);
+  await expect(cover.locator('img')).toHaveCSS('filter', /blur/);
+  await expect(cover.locator('img')).toHaveCSS('opacity', '0.68');
+  await expect(meta).toHaveCSS('flex-direction', 'column');
+  expect(await hero.evaluate(node => getComputedStyle(node, '::after').clipPath)).toContain('polygon');
   await expect(groups).toHaveCount(2);
   await expect(groups.first().locator('time')).toHaveCount(2);
   await expect(groups.last().getByText(/分钟阅读/)).toBeVisible();
@@ -41,8 +41,18 @@ test('article header dates and reading metrics render without client scripts', a
   await hero.screenshot({ path: coverScreenshot });
   await info.attach('hero-cover', { path: coverScreenshot, contentType: 'image/png' });
 
+  await ready(page, 'posts/layout-stress/');
+  const placeholder = hero.locator('.post-hero-placeholder');
+  await expect(placeholder).toHaveCSS('background-image', /linear-gradient/);
+  await expect(placeholder).toContainText('✦');
+  await expect(cover).toHaveCount(0);
+  await noOverflow(page);
+
   await ready(page, 'posts/toc-simple/');
   await page.locator('html').evaluate((html, theme) => { html.dataset.theme = theme; }, colorScheme);
+  await expect(cover).toHaveCount(0);
+  await expect(hero).toHaveCSS('background-image', 'none');
+  await expect(meta).toHaveCSS('border-top-width', '0px');
   await expect(dates).toHaveCount(1);
   await expect(dates).toBeVisible();
   await expect(dates).toHaveText('2024-02-03');

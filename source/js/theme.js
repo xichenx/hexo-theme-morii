@@ -2,16 +2,19 @@
   const t = (...args) => window.MoriiI18n ? window.MoriiI18n.t(...args) : args[0].replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i) + 1] ?? ''));
   const root = document.documentElement;
   const chrome = document.querySelector('meta[name="theme-color"]');
+  const dialog = document.getElementById('search-dialog');
   const siteHeader = document.querySelector('.site-header');
   const mobileLayout = typeof matchMedia === 'function' ? matchMedia('(max-width: 800px), (pointer: coarse)') : null;
   const homeChrome = root.hasAttribute('data-home-chrome');
+  const articleChrome = root.hasAttribute('data-article-cover');
   const syncChrome = () => {
     if (!chrome || document.body.classList.contains('music-shell-active')) return;
     const inverse = !siteHeader?.hasAttribute('data-header-past-backdrop') && chrome.dataset.inverse;
     root.toggleAttribute('data-chrome-inverse', Boolean(inverse));
     const dark = root.dataset.theme === 'dark';
     const homeScrolled = homeChrome && mobileLayout?.matches && siteHeader && !siteHeader.hasAttribute('data-header-top');
-    const color = inverse || (homeScrolled
+    const articleScrolled = articleChrome && siteHeader?.hasAttribute('data-header-past-backdrop');
+    const color = inverse || (homeScrolled || articleScrolled
       ? (dark ? chrome.dataset.scrolledDark : chrome.dataset.scrolledLight)
       : chrome.dataset[root.dataset.theme]);
     if (color && chrome.content !== color) chrome.content = color;
@@ -134,21 +137,23 @@
 
   const menu = document.querySelector('.site-nav');
   if (siteHeader) {
-    const backdrop = document.querySelector('main [data-header-backdrop="inverse"]');
+    const backdrop = document.querySelector('main [data-header-backdrop="inverse"], main [data-header-backdrop="article"]');
     let headerFrame;
     const updateHeader = () => {
       headerFrame = undefined;
       const atTop = window.scrollY <= 8;
       const topChanged = siteHeader.hasAttribute('data-header-top') !== atTop;
       siteHeader.toggleAttribute('data-header-top', atTop);
-      if (backdrop) siteHeader.toggleAttribute('data-header-past-backdrop', backdrop.getBoundingClientRect().bottom <= siteHeader.offsetHeight);
-      if (backdrop || (homeChrome && topChanged)) syncChrome();
+      const pastBackdrop = backdrop && backdrop.getBoundingClientRect().bottom <= siteHeader.offsetHeight;
+      const backdropChanged = siteHeader.hasAttribute('data-header-past-backdrop') !== Boolean(pastBackdrop);
+      if (backdropChanged) siteHeader.toggleAttribute('data-header-past-backdrop', pastBackdrop);
+      if (backdropChanged || (homeChrome && topChanged)) syncChrome();
     };
     const scheduleHeader = () => { headerFrame ??= requestAnimationFrame(updateHeader); };
     window.addEventListener('scroll', scheduleHeader, { passive: true });
     window.addEventListener('resize', scheduleHeader);
     window.addEventListener('pageshow', scheduleHeader);
-    if (homeChrome) mobileLayout?.addEventListener('change', syncChrome);
+    mobileLayout?.addEventListener('change', syncChrome);
     window.addEventListener('morii:music-view', () => { updateHeader(); syncChrome(); });
     if (backdrop && typeof ResizeObserver === 'function') new ResizeObserver(scheduleHeader).observe(backdrop);
     updateHeader();
@@ -170,7 +175,6 @@
     if (!menu?.contains(event.target) && !menuToggle?.contains(event.target)) closeMenu();
   });
 
-  const dialog = document.getElementById('search-dialog');
   const input = document.getElementById('search-input');
   let searchScript;
   let searchReady = false;

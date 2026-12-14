@@ -1,8 +1,7 @@
 extends includes/layout.pug
 
 block content
-  - var heroCover = articleCover ? morii_cover(articleCover, page, 'hero') : null
-  header.article-header.post-hero(class=heroCover && heroCover.src ? 'has-cover' : null data-header-backdrop='surface' style=heroCover && heroCover.color && (!theme.images || theme.images.cover_tone !== false) ? '--cover-tone:' + heroCover.color : null)
+  header.article-header.post-hero(class=heroPalette ? 'has-cover' : heroPlaceholder ? 'has-cover has-cover-placeholder' : null data-header-backdrop=articleChrome ? 'article' : 'surface')
     .post-hero-inner
       nav.article-breadcrumb(aria-label=morii_t('面包屑导航'))
         each crumb in morii_article_breadcrumb(page)
@@ -45,9 +44,12 @@ block content
                 span= wordCount
               if readingTime
                 span= readingTime
-    if heroCover && heroCover.src
+    if heroPalette
       .post-hero-media(data-cover-frame aria-hidden='true')
         img.article-cover(src=heroCover.src srcset=heroCover.srcset sizes=heroCover.sizes width=heroCover.width height=heroCover.height alt='' fetchpriority='high' decoding='async')
+    else if heroPlaceholder
+      .post-hero-placeholder(aria-hidden='true')
+        span.post-card__placeholder ✦
   - var sidebarPosition = [page.sidebar_position, theme.article && theme.article.sidebar_position].find(function(position) { return position === 'left' || position === 'right' })
   .wrap.reading-layout(class=sidebarPosition === 'left' ? 'reading-layout--left' : null)
     article.article-card

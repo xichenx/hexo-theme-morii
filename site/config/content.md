@@ -77,7 +77,7 @@ series:
 
 ## 响应式封面
 
-### 默认文章卡片封面
+### 默认文章封面
 
 在博客根目录的 `_config.morii.yml` 设置：
 
@@ -86,9 +86,9 @@ images:
   default_cover: /images/default-cover.webp
 ```
 
-将示例图片放在博客的 `source/images/default-cover.webp`，也可以填完整的 HTTP(S) 图片地址。未指定 `cover` 的文章会在首页列表、精选区、卡片分类页和标签归档的文章卡片上使用默认图。单篇的 `cover` 优先，`cover: false` 则保留主题的星形占位。留空时按原有方式展示。
+将示例图片放在博客的 `source/images/default-cover.webp`，也可以填完整的 HTTP(S) 图片地址。未指定 `cover` 的文章会在首页列表、精选区、卡片分类页和标签归档的文章卡片上使用默认图。单篇的 `cover` 优先，`cover: false` 则在列表保留主题的星形占位。
 
-默认图只用于列表卡片。只填文章自己的 `cover` 时，卡片与正文头图共用这张图。要给正文单独指定图片，可填写 `top_img`，也可用 `top_img: false` 隐藏正文头图。社交分享可单独填写 `share_image`。
+正文头图依次使用 `top_img`、该文章的 `cover`、`images.default_cover`，最后使用主题自带的渐变星形封面。设置 `top_img: false` 可隐藏正文头图，包括默认封面。仅设置 `cover: false` 时，仍可通过 `top_img` 单独指定头图。社交分享可单独填写 `share_image`。
 
 ### 本地图片
 
@@ -100,6 +100,7 @@ images:
   widths: [480, 800, 1200]
   quality: 78
   cover_tone: true
+  remote_cover_tone: true
 ```
 
 图片不会被放大到超过原始宽度。输出地址包含原图内容与处理参数的指纹；生成结果缓存在博客 `.cache/morii-images`。主题保留首屏封面高优先级，其他卡片仍然懒加载。
@@ -136,7 +137,11 @@ cover_color: '#487465'
 
 ### 封面取色
 
-本地封面在构建时提取主色；远程图片可以用 `cover_color` 指定。颜色只用于文章头部底色与叠层，正文和全站主题色继续使用原配置。标题上保留暗色遮罩，避免亮色封面降低文字对比度。
+Morii 使用可选依赖 Sharp 在构建时提取封面色，浅色封面会自动搭配深色标题。导航与状态栏共用头部配色，正文保持原主题色。文章指定六位十六进制 `cover_color` 时优先使用该值，跳过外链取色。
+
+默认会从构建环境请求公开的 HTTPS 封面（标准端口、公网 IPv4），最多并行 4 个，每张限 5 MiB、10 秒，每轮请求预算 45 秒。支持 JPEG、PNG、WebP、GIF 和 AVIF。第三方图床可以看到构建机的出口 IP。设置 `images.remote_cover_tone: false` 可关闭外链请求，保留本地取色。
+
+外链颜色按 URL 缓存在博客目录 `.cache/morii-images/tones/`，有效期 30 天。失败时沿用旧颜色或回退主题色，15 分钟后可重试。CI 可持久化该目录。同地址换图后可清除此目录重新生成。访问文章时浏览器只加载原封面，无需请求取色服务。
 
 使用 `images.cover_tone: false` 可以关闭取色效果。
 

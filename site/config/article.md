@@ -35,8 +35,8 @@ outdated: false
 | `title` | 文章标题 | 建议始终填写 |
 | `date` / `updated` | 发布 / 更新时间 | 由 Hexo 处理；主动填写便于控制 |
 | `description` | 文章介绍、摘要来源之一 | 使用正文摘要等备用内容 |
-| `cover` | 卡片封面、文章顶部封面的备用来源 | 使用无封面布局 |
-| `top_img` | 单独指定文章顶部封面 | 使用 `cover`；设为 `false` 可关闭顶部封面 |
+| `cover` | 卡片封面、文章顶部封面的备用来源 | 使用默认封面 |
+| `top_img` | 单独指定文章顶部封面 | 使用 `cover` 或默认封面；设为 `false` 可关闭顶部封面 |
 | `categories` / `tags` | 分类与标签 | 不显示相应分类、标签 |
 | `featured` | `true` 时参与首页精选 | 不主动标记为精选 |
 | `comments` | `false` 仅关闭本篇评论 | 遵循主题评论设置 |

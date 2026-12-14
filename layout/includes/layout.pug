@@ -6,16 +6,20 @@ doctype html
 - var wallpaperStyle = page.type === 'music' ? '' : morii_wallpaper()
 - var articleEnhancements = is_post() ? morii_enhancements(page) : {}
 - var tocOptions = morii_toc_options(page)
-- var articleCover = is_post() && page.top_img !== false && (page.top_img || page.cover)
+- var heroCover = is_post() ? morii_article_cover(page) : null
+- var heroPalette = heroCover && heroCover.src ? morii_hero_palette(heroCover) : null
+- var heroPlaceholder = is_post() && !heroPalette && page.top_img !== false && page.cover !== false
+- var articleChrome = heroPalette || heroPlaceholder
 - var immersiveChrome = page.type === 'music'
 - var homeChrome = is_home() && (!page.current || page.current === 1)
-- var chromeLight = homeChrome ? '#e9f0f9' : '#f6f8fc'
-- var chromeDark = homeChrome ? '#172238' : '#111827'
-html(lang=morii_locale() style=morii_accent() data-home-chrome=homeChrome ? '' : null data-chrome-inverse=immersiveChrome ? '' : null data-motion=(!theme.motion || theme.motion.enable !== false) ? 'on' : 'off' data-glass=visualEffects.enabled ? (visualEffects.liquid ? 'liquid' : visualEffects.glass ? 'on' : 'off') : null data-effects=visualEffects.enabled ? 'on' : null data-theme-transition=visualEffects.transition ? 'on' : null)
+- var chromeLight = heroPalette ? heroPalette.light : heroPlaceholder ? '#e1eaf7' : homeChrome ? '#e9f0f9' : '#f6f8fc'
+- var chromeDark = heroPalette ? heroPalette.dark : heroPlaceholder ? '#222e46' : homeChrome ? '#172238' : '#111827'
+- var heroColors = articleChrome ? '--post-tone-light:' + chromeLight + ';--post-tone-dark:' + chromeDark + ';' : ''
+html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_locale() style=morii_accent() + heroColors data-home-chrome=homeChrome ? '' : null data-article-cover=heroPalette ? 'image' : heroPlaceholder ? 'placeholder' : null data-chrome-inverse=immersiveChrome ? '' : null data-motion=(!theme.motion || theme.motion.enable !== false) ? 'on' : 'off' data-glass=visualEffects.enabled ? (visualEffects.liquid ? 'liquid' : visualEffects.glass ? 'on' : 'off') : null data-effects=visualEffects.enabled ? 'on' : null data-theme-transition=visualEffects.transition ? 'on' : null)
   head
     meta(charset='utf-8')
     meta(name='viewport' content='width=device-width, initial-scale=1, viewport-fit=cover')
-    meta(name='theme-color' content=immersiveChrome ? '#252a40' : chromeLight data-inverse=immersiveChrome ? '#252a40' : null data-light=chromeLight data-dark=chromeDark data-scrolled-light=homeChrome ? '#f6f8fc' : null data-scrolled-dark=homeChrome ? '#111827' : null)
+    meta(name='theme-color' content=immersiveChrome ? '#252a40' : chromeLight data-inverse=immersiveChrome ? '#252a40' : null data-light=chromeLight data-dark=chromeDark data-scrolled-light=(homeChrome || articleChrome) ? '#f6f8fc' : null data-scrolled-dark=(homeChrome || articleChrome) ? '#111827' : null)
     - var seo = morii_seo(page)
     meta(name='description' content=seo.description)
     title= seo.documentTitle

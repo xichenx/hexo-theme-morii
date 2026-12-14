@@ -619,7 +619,7 @@ test('default card covers work under a deployment subdirectory and respect per-p
     } finally { dom.window.close(); }
   }
   for (const [slug, header] of [
-    ['fallback-card', null], ['hidden-legacy', null], ['shared-cover', 'https://example.org/shared.webp'],
+    ['fallback-card', defaultSrc], ['hidden-legacy', null], ['shared-cover', 'https://example.org/shared.webp'],
     ['plain-card', 'https://example.org/legacy.webp'], ['explicit-card', 'https://example.org/legacy.webp'],
     ['legacy-cover', 'https://example.org/legacy.webp']
   ]) {

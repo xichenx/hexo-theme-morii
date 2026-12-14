@@ -76,17 +76,21 @@ test('header and browser chrome follow immersive surfaces and restore the normal
   const regular = await headerStyles();
   await expect(chrome).toHaveAttribute('content', chromeColors[colorScheme]);
   expect(regular.background).toBe(isMobile ? chromePaint[colorScheme] : clear);
-  for (const [route, tone] of [['music/', 'inverse'], ['posts/welcome/', 'inverse'], ['posts/layout-stress/', 'surface']]) {
+  for (const [route, tone] of [['music/', 'inverse'], ['posts/welcome/', 'article'], ['posts/layout-stress/', 'article']]) {
     await ready(page, route);
     const backdrop = page.locator(`main [data-header-backdrop="${tone}"]`);
     expect((await backdrop.boundingBox()).y).toBeCloseTo(0, 0);
     const immersive = await headerStyles();
     expect(immersive.top).toBeCloseTo(0, 0);
-    expect(immersive.background).toBe(isMobile && tone === 'inverse' ? chromePaint.inverse : regular.background);
-    expect(immersive.color).toBe(tone === 'inverse' ? 'rgb(255, 255, 255)' : regular.color);
-    const pageColor = chromeColors[tone === 'inverse' ? tone : colorScheme];
+    const pageColor = tone === 'article' ? await chrome.getAttribute(`data-${colorScheme}`) : chromeColors[tone === 'inverse' ? tone : colorScheme];
     await expect(chrome).toHaveAttribute('content', pageColor);
-    await expect(root).toHaveCSS('background-color', chromePaint[tone === 'inverse' ? tone : colorScheme]);
+    const pagePaint = tone === 'article' ? await backdrop.evaluate(node => getComputedStyle(node).backgroundColor) : chromePaint[tone === 'inverse' ? tone : colorScheme];
+    await expect(root).toHaveCSS('background-color', pagePaint);
+    expect(immersive.background).toBe(isMobile ? pagePaint : clear);
+    const placeholder = await root.getAttribute('data-article-cover') === 'placeholder';
+    const darkText = colorScheme === 'light' && await root.getAttribute('data-hero-ink') === 'dark';
+    expect(immersive.color).toBe(placeholder ? regular.color : darkText ? 'rgb(22, 33, 53)' : 'rgb(255, 255, 255)');
+    if (tone === 'article') await expect(backdrop.locator('h1')).toHaveCSS('color', immersive.color);
     if (viewport.width <= 800) {
       const menu = header.locator('#menu-toggle');
       await menu.click();
@@ -103,12 +107,39 @@ test('header and browser chrome follow immersive surfaces and restore the normal
     await expect(header).toHaveCSS('color', regular.color);
     await expect(chrome).toHaveAttribute('content', chromeColors[colorScheme]);
     await expect(root).toHaveCSS('background-color', chromePaint[colorScheme]);
+    if (isMobile) {
+      await expect(header).toHaveCSS('background-color', chromePaint[colorScheme]);
+      const next = colorScheme === 'dark' ? 'light' : 'dark';
+      const toggle = header.locator('#theme-toggle');
+      const chromeAfterClick = await toggle.evaluate(button => {
+        button.click();
+        return {
+          meta: document.querySelector('meta[name="theme-color"]').content,
+          root: getComputedStyle(document.documentElement).backgroundColor,
+          nav: getComputedStyle(button.closest('.site-header')).backgroundColor
+        };
+      });
+      expect(chromeAfterClick).toEqual({ meta: chromeColors[next], root: chromePaint[next], nav: chromePaint[next] });
+      await toggle.click();
+    }
     expect((await headerStyles()).top).toBeCloseTo(0, 0);
 
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await expect(header).toHaveCSS('background-color', immersive.background);
     await expect(header).toHaveCSS('color', immersive.color);
     await expect(chrome).toHaveAttribute('content', pageColor);
+    if (tone === 'article') {
+      const next = colorScheme === 'dark' ? 'light' : 'dark';
+      const nextTint = await chrome.getAttribute(`data-${next}`);
+      expect(nextTint).not.toBe(pageColor);
+      await header.locator('#theme-toggle').click();
+      await expect(chrome).toHaveAttribute('content', nextTint);
+      await expect(root).toHaveCSS('background-color', await backdrop.evaluate(node => getComputedStyle(node).backgroundColor));
+      if (isMobile) await expect(header).toHaveCSS('background-color', await backdrop.evaluate(node => getComputedStyle(node).backgroundColor));
+      await expect(header.locator('#theme-toggle')).not.toHaveAttribute('aria-busy', 'true');
+      await header.locator('#theme-toggle').click();
+      await expect(chrome).toHaveAttribute('content', pageColor);
+    }
     await noOverflow(page);
   }
 });
