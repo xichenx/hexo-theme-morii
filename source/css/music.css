@@ -116,7 +116,15 @@ body.is-music { background-color: var(--chrome-inverse); }
   0%, 100% { box-shadow: 0 0 12px -4px color-mix(in srgb, var(--accent) 15%, transparent); }
   50% { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
 }
-.music-shell-active { overflow: hidden; }
+body.music-shell-active { overflow: hidden; background: var(--frame-chrome, var(--chrome-color)); }
+/* Mobile Safari samples the outer document, not the header inside the playback frame. */
+@media (max-width:800px), (pointer:coarse) {
+  body.music-shell-active::before {
+    content:''; position:fixed; inset:0 0 auto; z-index:1001;
+    height:calc(var(--safe-top) + 6px); pointer-events:none;
+    background:var(--frame-chrome, var(--chrome-color));
+  }
+}
 .music-shell-active > :not(#morii-audio-hub):not(#morii-site-frame):not(script):not(style):not(link) { display: none !important; }
 .music-shell-loading::after { content: attr(data-page-loading); position: fixed; z-index: 1101; top: calc(91px + var(--safe-top)); right: calc(24px + var(--safe-right)); padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 24px #1c25502b; font-size: 12px; font-weight: 750; pointer-events: none; }
 #morii-site-frame { position: fixed; z-index: 1000; top: var(--safe-top); left: var(--safe-left); width: var(--safe-width); height: var(--safe-height); border: 0; background: var(--bg); }

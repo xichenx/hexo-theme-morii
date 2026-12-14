@@ -127,4 +127,9 @@ test('floating music clears article controls directly and during continuous play
   });
   await expect(frame.locator('body.is-reading')).toBeVisible();
   await check(frame);
+  await frame.locator('body').evaluate(el => el.ownerDocument.defaultView.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(frame.locator('.site-header')).toHaveAttribute('data-header-top', '');
+  const tint = await frame.locator('.site-header').evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(page.locator('body')).toHaveCSS('background-color', tint);
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundColor)).toBe(tint);
 });
