@@ -55,7 +55,28 @@ test('Mermaid fences are detected by default and the renderer waits until the di
   const bounds = await stage.boundingBox();
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
+  const viewport = page.viewportSize();
+  const frame = await dialog.boundingBox();
+  expect(frame.width).toBeCloseTo(viewport.width, 0);
+  expect(frame.height).toBeCloseTo(viewport.height, 0);
+  const tools = await dialog.locator('.diagram-viewer-tools').boundingBox();
+  expect(tools.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+  expect(tools.x + tools.width / 2).toBeCloseTo(viewport.width / 2, 0);
+  const close = dialog.getByRole('button', { name: '关闭' });
+  expect((await close.boundingBox()).x).toBeGreaterThan(viewport.width - 80);
+  await expect(stage).toBeFocused();
+  await stage.dblclick();
+  await expect(dialog.locator('output')).toHaveText('200%');
+  await stage.dblclick();
+  await expect(dialog.locator('output')).toHaveText('100%');
   const pointer = (type, id, clientX) => stage.dispatchEvent(type, { pointerId: id, pointerType: 'touch', clientX, clientY: y, bubbles: true });
+  for (const percent of ['200%', '100%']) {
+    for (const id of [1, 2]) {
+      await pointer('pointerdown', id, x);
+      await pointer('pointerup', id, x);
+    }
+    await expect(dialog.locator('output')).toHaveText(percent);
+  }
   await pointer('pointerdown', 1, x - 30);
   await pointer('pointerdown', 2, x + 30);
   await pointer('pointermove', 2, x + 110);
@@ -116,7 +137,8 @@ test('built flowcharts keep groups, return edges, theme colors and standalone SV
   await diagrams.first().click();
   const dialog = page.locator('.diagram-viewer');
   await expect(dialog.locator('.morii-flow')).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByText('下载 SVG').click()]);
+  await expect(dialog.locator('output')).toHaveText('100%');
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: '下载 SVG' }).click()]);
   const chunks = [];
   for await (const chunk of await download.createReadStream()) chunks.push(chunk);
   const svg = Buffer.concat(chunks).toString('utf8');

@@ -42,22 +42,34 @@
     dialog.setAttribute('aria-label', t("图表预览"));
     const toolbar = document.createElement('div');
     toolbar.className = 'diagram-viewer-tools';
-    const button = (label, text = label) => {
+    const button = (label, path, parent = toolbar) => {
       const control = document.createElement('button');
       control.type = 'button';
-      control.textContent = text;
-      if (text !== label) control.setAttribute('aria-label', label);
-      toolbar.append(control);
+      control.title = label;
+      control.setAttribute('aria-label', label);
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('width', '20');
+      icon.setAttribute('height', '20');
+      icon.setAttribute('aria-hidden', 'true');
+      const line = document.createElementNS(icon.namespaceURI, 'path');
+      line.setAttribute('d', path);
+      line.setAttribute('stroke', 'currentColor');
+      line.setAttribute('stroke-width', '1.9');
+      line.setAttribute('stroke-linecap', 'round');
+      line.setAttribute('stroke-linejoin', 'round');
+      line.setAttribute('fill', 'none');
+      icon.append(line);
+      control.append(icon);
+      parent.append(control);
       return control;
     };
-    const minus = button(t("缩小（−）"), '−');
+    const minus = button(t("缩小（−）"), 'M5 12h14');
     const scale = document.createElement('output');
     toolbar.append(scale);
-    const plus = button(t("放大（+）"), '+');
-    const reset = button(t("适应窗口"));
-    const download = button(t("下载 SVG"));
-    const close = button(t("关闭"));
-    close.autofocus = true;
+    const plus = button(t("放大（+）"), 'M5 12h14M12 5v14');
+    const reset = button(t("适应窗口"), 'M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5');
+    const download = button(t("下载 SVG"), 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4');
     const stage = document.createElement('div');
     stage.className = 'diagram-viewer-stage';
     stage.tabIndex = 0;
@@ -66,7 +78,10 @@
     const canvas = document.createElement('div');
     canvas.className = 'diagram-viewer-canvas';
     stage.append(canvas);
-    dialog.append(toolbar, stage);
+    stage.autofocus = true;
+    dialog.append(stage, toolbar);
+    const close = button(t("关闭"), 'M6 6l12 12M18 6 6 18', dialog);
+    close.className = 'diagram-viewer-close';
 
     let zoom = 1, x = 0, y = 0;
     let width = 0, height = 0, viewWidth = 0, viewHeight = 0;
@@ -111,7 +126,15 @@
     reset.addEventListener('click', resetZoom);
     download.addEventListener('click', () => downloadDiagram(svg, dialog));
     close.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    function toggleZoom(clientX, clientY) {
+      if (zoom > 1) return resetZoom();
+      const rect = stage.getBoundingClientRect();
+      setZoom(2, clientX - rect.left - viewWidth / 2, clientY - rect.top - viewHeight / 2);
+      paint();
+    }
+    stage.addEventListener('dblclick', event => {
+      if (event.timeStamp - lastTouch > 600) toggleZoom(event.clientX, event.clientY);
+    });
     stage.addEventListener('wheel', event => {
       if (!event.deltaY) return;
       event.preventDefault();
@@ -120,7 +143,7 @@
         event.clientX - rect.left - viewWidth / 2, event.clientY - rect.top - viewHeight / 2);
       paint();
     }, { passive: false });
-    stage.addEventListener('keydown', event => {
+    dialog.addEventListener('keydown', event => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const directions = { ArrowLeft: [48, 0], ArrowRight: [-48, 0], ArrowUp: [0, 48], ArrowDown: [0, -48] };
       const offset = directions[event.key];
@@ -135,14 +158,19 @@
       const [a, b] = pointers.values();
       return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) } : a;
     }
+    let tap, previousTap, lastTouch = -Infinity;
     stage.addEventListener('pointerdown', event => {
       if (pointers.size >= 2 || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      tap = !pointers.size && event.pointerType === 'touch'
+        ? { x: event.clientX, y: event.clientY, time: event.timeStamp } : null;
+      if (!tap) previousTap = null;
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (event.isTrusted) stage.setPointerCapture(event.pointerId);
       stage.dataset.dragging = 'true';
     });
     stage.addEventListener('pointermove', event => {
       if (!pointers.has(event.pointerId)) return;
+      if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10) tap = null;
       const before = midpoint();
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const after = midpoint();
@@ -156,7 +184,16 @@
     });
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       stage.addEventListener(event, event => {
-        pointers.delete(event.pointerId);
+        if (!pointers.delete(event.pointerId)) return;
+        if (event.pointerType === 'touch') lastTouch = event.timeStamp;
+        if (tap && event.type === 'pointerup' && event.timeStamp - tap.time < 300) {
+          if (previousTap && tap.time - previousTap.time < 350 &&
+              Math.hypot(tap.x - previousTap.x, tap.y - previousTap.y) < 28) {
+            toggleZoom(tap.x, tap.y);
+            previousTap = null;
+          } else previousTap = tap;
+        } else previousTap = null;
+        tap = null;
         stage.dataset.dragging = String(pointers.size > 0);
       });
     }
@@ -185,10 +222,6 @@
     window.addEventListener('beforeprint', print, { once: true });
     window.MoriiShowModal(dialog, () => {
       fit();
-      // Open wide flowcharts at a readable scale on phones. Fit remains available.
-      if (svg.classList.contains('morii-flow') && viewWidth < 600 && svg.viewBox.baseVal.width > width) {
-        setZoom(Math.min(3, svg.viewBox.baseVal.width / width), -width / 2, -height / 2);
-      }
       observer?.observe(stage);
     });
   };
