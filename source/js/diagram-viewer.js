@@ -9,6 +9,17 @@
       copy.setAttribute('height', String(bounds.height));
       copy.style.removeProperty('max-width');
     }
+    // The pre-rendered flowchart inherits its palette from the article.
+    if (svg.classList.contains('morii-flow')) {
+      const nodes = svg.querySelectorAll('[fill], [stroke]');
+      copy.querySelectorAll('[fill], [stroke]').forEach((node, i) => {
+        const style = getComputedStyle(nodes[i]);
+        for (const key of ['fill', 'stroke']) {
+          if (node.hasAttribute(key)) node.setAttribute(key, style[key]);
+        }
+      });
+      copy.style.fontFamily = getComputedStyle(svg).fontFamily;
+    }
     const name = svg.querySelector('title')?.textContent.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim().slice(0, 80);
     const contents = new XMLSerializer().serializeToString(copy);
     const url = URL.createObjectURL(new Blob([contents], { type: 'image/svg+xml;charset=utf-8' }));
@@ -174,6 +185,10 @@
     window.addEventListener('beforeprint', print, { once: true });
     window.MoriiShowModal(dialog, () => {
       fit();
+      // Open wide flowcharts at a readable scale on phones. Fit remains available.
+      if (svg.classList.contains('morii-flow') && viewWidth < 600 && svg.viewBox.baseVal.width > width) {
+        setZoom(Math.min(3, svg.viewBox.baseVal.width / width), -width / 2, -height / 2);
+      }
       observer?.observe(stage);
     });
   };

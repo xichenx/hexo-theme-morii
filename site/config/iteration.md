@@ -144,7 +144,9 @@ graph TD
 {% endmermaid %}
 ```
 
-图表滚动到视口附近时才下载渲染库。初次渲染失败时保留原始内容，并提供重试。Mermaid 按严格模式初始化。
+默认使用 Beautiful Mermaid 在构建时将普通 `flowchart` 和 `graph` 流程图生成 SVG。文章中可继续使用原有 Markdown。需要保留原生布局时，在文章 Front Matter 设置 `mermaid_renderer: native`。
+
+时序图、带自定义样式的流程图、加密文章和预渲染失败的图表继续使用原生 Mermaid，滚动到视口附近时才下载渲染库。初次渲染失败时保留原始内容，并提供重试。Mermaid 按严格模式初始化。
 
 点击图表可打开预览，键盘聚焦图表后可按 Enter 打开。手机用双指缩放，放大后可用一指拖动。桌面支持滚轮缩放和鼠标拖动，也可用预览栏按钮缩放或恢复到适应窗口。预览资源只在首次打开时加载。
 
@@ -170,6 +172,7 @@ E = mc^2
 article:
   enhancements:
     mermaid: null   # 自动识别；false 全站关闭
+    mermaid_renderer: beautiful # native 使用原生 Mermaid
     math: false
     mermaid_url: '' # Mermaid ESM 入口，保留依赖文件的相对目录
     math_url: ''    # KaTeX 浏览器脚本

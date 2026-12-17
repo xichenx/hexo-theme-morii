@@ -130,6 +130,8 @@ article:
   enhancements:
     # null 自动识别图表，false 关闭；单篇文章可用 mermaid: true / false 覆盖。
     mermaid: null
+    # beautiful 在构建时渲染普通流程图，native 全部使用原生 Mermaid。
+    mermaid_renderer: beautiful
     math: false
     mermaid_url: ''
     math_url: ''

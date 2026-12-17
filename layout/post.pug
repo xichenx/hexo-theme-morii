@@ -94,7 +94,7 @@ block content
         data-code-height-limit=codeStyle.heightLimit || null
         data-code-collapse=String(codeSettings.collapse !== false)
         data-code-lines=codeSettings.lines || 18
-      )!= morii_article_images(page)
+      )!= articleHTML
       if outdatedNotice && outdatedNotice.position === 'bottom'
         include includes/outdated-notice.pug
       if page.tags && page.tags.length

@@ -94,3 +94,33 @@ test('Mermaid fences are detected by default and the renderer waits until the di
   await expect(dialog).toHaveCount(0);
   expect(requests).toBe(1);
 });
+
+test('built flowcharts keep groups, return edges, theme colors and standalone SVG export', async ({ page }) => {
+  const requests = [];
+  page.on('request', request => {
+    if (/fonts\.googleapis|mermaid@|beautiful-mermaid/.test(request.url())) requests.push(request.url());
+  });
+  await ready(page, 'posts/flowchart/');
+  await expect(page.locator('link[rel=preconnect][href*=jsdelivr]')).toHaveCount(0);
+  const diagrams = page.locator('.article-diagram svg.morii-flow');
+  await expect(diagrams).toHaveCount(2);
+  await expect(diagrams.first().locator('.subgraph')).toContainText('构建');
+  await expect(diagrams.last().locator('.edge[data-from="C"][data-to="A"]')).toHaveCount(1);
+  const ids = await diagrams.locator('marker').evaluateAll(nodes => nodes.map(node => node.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  const color = () => diagrams.first().locator('.node text').first().evaluate(el => getComputedStyle(el).fill);
+  const before = await color();
+  await page.locator('#theme-toggle').click();
+  await expect.poll(color).not.toBe(before);
+  await noOverflow(page);
+  await diagrams.first().click();
+  const dialog = page.locator('.diagram-viewer');
+  await expect(dialog.locator('.morii-flow')).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByText('下载 SVG').click()]);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  const svg = Buffer.concat(chunks).toString('utf8');
+  expect(svg).toContain('编译');
+  expect(svg).not.toMatch(/var\(--|@import/);
+  expect(requests).toEqual([]);
+});

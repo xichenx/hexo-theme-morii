@@ -5,6 +5,7 @@ doctype html
 - var gameHall = page.path === 'game/' || page.path === 'game/index.html'
 - var wallpaperStyle = page.type === 'music' ? '' : morii_wallpaper()
 - var articleEnhancements = is_post() ? morii_enhancements(page) : {}
+- var articleHTML = is_post() ? morii_diagrams(morii_article_images(page), page, articleEnhancements) : null
 - var tocOptions = morii_toc_options(page)
 - var heroCover = is_post() ? morii_article_cover(page) : null
 - var heroPalette = heroCover && heroCover.src ? morii_hero_palette(heroCover) : null
@@ -30,7 +31,7 @@ html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_
     each verification in seo.verification || []
       meta(name=verification.name content=verification.content)
     if seo.isPost
-      each connection in morii_enhancement_connections(page, articleEnhancements)
+      each connection in morii_enhancement_connections(page, articleEnhancements, articleHTML)
         link(rel='preconnect' href=connection.origin crossorigin=connection.anonymous ? 'anonymous' : null)
     meta(property='og:title' content=seo.title)
     meta(property='og:description' content=seo.description)

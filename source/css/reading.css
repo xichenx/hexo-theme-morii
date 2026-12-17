@@ -281,3 +281,16 @@
 .article-header h1{font-size:clamp(25px,7vw,32px);line-height:1.4}
 .article-breadcrumb [aria-current]{max-width:18ch}
 }
+.morii-flow{
+  --_text:var(--ink);--_text-sec:var(--muted);--_line:var(--muted);--_arrow:var(--accent);
+  --_node-fill:var(--surface);--_node-stroke:color-mix(in srgb,var(--accent) 27%,var(--line));
+  --_group-fill:color-mix(in srgb,var(--accent) 3%,var(--surface));--_group-hdr:var(--accent-soft);
+  --_inner-stroke:var(--line);--_text-muted:var(--muted);--_text-faint:var(--muted);
+  font-family:var(--font)
+}
+.morii-flow .subgraph text{fill:var(--accent)}
+.morii-flow .node[data-shape=diamond]{--_node-fill:var(--accent-soft);--_node-stroke:var(--accent)}
+.article-diagram-image .morii-flow{display:block;max-width:100%;margin:auto}
+@media (max-width:600px){
+  .article-diagram:has(.morii-flow){margin-inline:-12px;padding:6px}
+}

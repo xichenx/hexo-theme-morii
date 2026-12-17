@@ -32,6 +32,41 @@
     button = document.createElement('button'); button.className = 'enhancement-retry'; button.type = 'button'; button.textContent = t("渲染失败，点击重试");
     button.addEventListener('click', () => { button.remove(); retry(); }); element.after(button);
   };
+  function diagramFigure(svg) {
+    const figure = document.createElement('figure'); figure.className = 'article-diagram';
+    const zoomable = script.dataset.diagramViewer && typeof window.HTMLDialogElement?.prototype.showModal === 'function';
+    const image = document.createElement(zoomable ? 'button' : 'div');
+    image.className = 'article-diagram-image';
+    if (typeof svg === 'string') image.innerHTML = svg;
+    else image.append(svg);
+    figure.append(image);
+    if (zoomable) {
+      image.type = 'button';
+      image.classList.add('article-diagram-image--zoomable');
+      image.setAttribute('aria-label', t("放大查看"));
+      image.setAttribute('aria-haspopup', 'dialog');
+      image.addEventListener('click', async () => {
+        if (image.hasAttribute('aria-busy') || document.querySelector('dialog[open]') || document.documentElement.dataset.printPreview === 'true') return;
+        image.setAttribute('aria-busy', 'true');
+        try {
+          await loadDiagramViewer();
+          image.setAttribute('aria-label', t("放大查看"));
+          if (figure.isConnected && !document.querySelector('dialog[open]') && document.documentElement.dataset.printPreview !== 'true') {
+            window.MoriiDiagramViewer(figure, image, t, renderDiagrams);
+          }
+        } catch {
+          image.setAttribute('aria-label', t("渲染失败，点击重试"));
+        } finally {
+          image.removeAttribute('aria-busy');
+        }
+      });
+    }
+    return figure;
+  }
+  for (const figure of article.querySelectorAll('figure[data-beautiful-mermaid]')) {
+    const svg = figure.querySelector('svg.morii-flow');
+    if (svg) figure.replaceWith(diagramFigure(svg));
+  }
   let mermaid;
   let diagramTheme;
   let diagramSerial = 0;
@@ -80,33 +115,7 @@
         try {
           const { svg } = await mermaid.render(`morii-diagram-${++diagramSerial}`, item.code);
           if (!item.root.isConnected || item.root.dataset.diagramViewing) continue;
-          const figure = document.createElement('figure'); figure.className = 'article-diagram';
-          const zoomable = script.dataset.diagramViewer && typeof window.HTMLDialogElement?.prototype.showModal === 'function';
-          const image = document.createElement(zoomable ? 'button' : 'div');
-          image.className = 'article-diagram-image';
-          image.innerHTML = svg;
-          figure.append(image);
-          if (zoomable) {
-            image.type = 'button';
-            image.classList.add('article-diagram-image--zoomable');
-            image.setAttribute('aria-label', t("放大查看"));
-            image.setAttribute('aria-haspopup', 'dialog');
-            image.addEventListener('click', async () => {
-              if (image.hasAttribute('aria-busy') || document.querySelector('dialog[open]') || document.documentElement.dataset.printPreview === 'true') return;
-              image.setAttribute('aria-busy', 'true');
-              try {
-                await loadDiagramViewer();
-                image.setAttribute('aria-label', t("放大查看"));
-                if (figure.isConnected && !document.querySelector('dialog[open]') && document.documentElement.dataset.printPreview !== 'true') {
-                  window.MoriiDiagramViewer(figure, image, t, renderDiagrams);
-                }
-              } catch {
-                image.setAttribute('aria-label', t("渲染失败，点击重试"));
-              } finally {
-                image.removeAttribute('aria-busy');
-              }
-            });
-          }
+          const figure = diagramFigure(svg);
           if (item.root.nextElementSibling?.matches('.enhancement-retry')) item.root.nextElementSibling.remove();
           item.root.replaceWith(figure); item.root = figure; item.theme = selectedTheme;
         } catch { error(item.root, renderDiagrams); }

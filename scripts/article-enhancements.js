@@ -43,9 +43,10 @@ hexo.extend.helper.register('morii_enhancements', page => {
     mathCSS: safe(config.math_css, 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css')
   };
 });
-hexo.extend.helper.register('morii_enhancement_connections', (page, resources) => {
+hexo.extend.helper.register('morii_enhancement_connections', (page, resources, html) => {
   if (page.password || (!resources.mermaid && !resources.math)) return [];
-  const { mermaid, math } = resources.content || enhancementContent(page);
+  const { mermaid, math } = html?.includes('data-beautiful-mermaid')
+    ? enhancementContent({ content: html }) : resources.content || enhancementContent(page);
 
   const origins = new Map();
   const siteOrigin = URL.canParse(hexo.config.url) ? new URL(hexo.config.url).origin : '';
