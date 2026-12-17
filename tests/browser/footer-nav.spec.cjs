@@ -11,6 +11,7 @@ test('the grouped footer works across pages without JavaScript', async ({ page, 
   await expect(groups).toHaveCount(3);
   await footer.scrollIntoViewIfNeeded();
   const bounds = await footer.boundingBox();
+  expect(bounds.height).toBeLessThan(viewport.width > 900 ? 100 : 220);
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
   await noOverflow(page);
