@@ -79,7 +79,7 @@ function plan(baseDirectory, options = {}, translate = value => value) {
     const existing = feature.generated ? { url: `/${id}/` } : pagePath(source, id);
     (feature.explore ? explore : menu).push({ name: feature.title, path: existing.url });
     if (!feature.generated) {
-      const content = `---\n${yaml.dump({ title: translate(feature.title), type: feature.type, comments: id === 'comments' })}---\n`;
+      const content = `---\n${yaml.dump({ title: translate(feature.title), type: feature.type, comments: ['comments', 'essay', 'link'].includes(id) })}---\n`;
       const target = existing.found || path.join(source, id, 'index.md');
       add(path.relative(base, target), content, 'page');
     }

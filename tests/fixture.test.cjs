@@ -684,3 +684,30 @@ test('empty album shows a local illustration and a root-aware moments link', asy
   assert.equal(document.querySelector('.album-empty a').getAttribute('href'), '/blog/essay/');
   dom.window.close();
 });
+
+test('comments follow page defaults and explicit overrides with matching service scripts', async () => {
+  const sourceOverrides = {
+    'comments/index.md': '---\ntitle: 留言板\n---\n',
+    'link/index.md': '---\ntype: link\n---\n',
+    'essay/index.md': '---\ntype: essay\n---\n',
+    'album/index.md': '---\ntype: album\n---\ncomments: true',
+    'game/index.md': '---\ntitle: Games\n---\n',
+    'music/index.md': '---\ntype: music\ncomments: true\ncomments_load: manual\n---\n',
+    'tags/index.md': '---\ntype: tags\ncomments: true\n---\n',
+    '_posts/discuss.md': '---\ntitle: Discuss\ndate: 2025-01-01\npermalink: posts/discuss/\n---\n'
+  };
+  for (const enable of [true, false]) {
+    const output = await buildDemo({ root: '/blog/', sourceOverrides, themeOverrides: {
+      comments: { enable, provider: 'twikoo', env_id: 'https://example.test' }
+    } });
+    for (const route of ['comments', 'link', 'essay', 'posts/discuss', 'posts/welcome', 'album', 'game', 'music', 'tags', 'fcircle']) {
+      const dom = new JSDOM(fs.readFileSync(path.join(output, route, 'index.html'), 'utf8'));
+      const doc = dom.window.document;
+      const visible = enable && ['comments', 'link', 'essay', 'posts/discuss', 'music', 'tags'].includes(route);
+      assert.equal(!!doc.querySelector('#comment-service #twikoo'), visible, route);
+      assert.equal(!!doc.querySelector('script[src*="/js/services."]'), visible || route === 'fcircle', route);
+      if (enable && route === 'music') assert.equal(doc.querySelector('#comment-service').dataset.loadMode, 'manual');
+      dom.window.close();
+    }
+  }
+});

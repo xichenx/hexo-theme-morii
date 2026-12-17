@@ -1,5 +1,6 @@
-- var commentSettings = morii_comments(page)
-if commentSettings.enable && page.comments !== false
+- var commentSettings = morii_comments(page, is_post())
+if commentSettings.enable
+  - needsServices = true
   section.comments-card(class=is_post() ? '' : 'page-comments' aria-labelledby='comments-heading')
     h2#comments-heading #{morii_t("留下你的想法")}
     #comment-service(data-provider=commentSettings.provider data-load-mode=commentSettings.loadMode data-env=commentSettings.env data-server=commentSettings.server data-script=url_for(commentSettings.script) data-style=commentSettings.provider === 'waline' ? url_for(commentSettings.css) : null aria-busy='false')

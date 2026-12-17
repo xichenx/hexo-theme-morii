@@ -1,5 +1,6 @@
 - var recentSettings = morii_comments()
 if recentSettings.recent
+  - needsServices = true
   section.side-card.recent-comments(data-recent-comments data-env=recentSettings.env data-script=url_for(recentSettings.script) data-limit=recentSettings.recentLimit)
     .side-card__heading
       h2 #{morii_t("最新评论")}

@@ -47,5 +47,4 @@ block content
           include includes/page/air-conditioner.pug
         else if page.content
           .page-prose.panel!= page.content
-    if page.type !== 'music' && page.type !== 'cinema' && page.type !== 'categories' && page.type !== 'tags'
-      include includes/comments.pug
+    include includes/comments.pug
