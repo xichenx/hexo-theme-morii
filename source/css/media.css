@@ -42,3 +42,21 @@
 .album-empty h2 { margin: 20px 0 0; font-size: clamp(19px, 2vw, 23px); line-height: 1.45; }
 .album-empty .text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; }
 .album-empty .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* The Butterfly envelope layers share a 530px canvas, not prose image spacing. */
+.page-prose #form-wrap img.no-lightbox { margin: 0; border-radius: 0; }
+@media (min-width: 601px) {
+  .page-prose:has(#maincontent #form-wrap) { padding-inline: 16px; }
+  .page-prose #maincontent { max-width: 100%; margin: 0 auto; }
+  .page-prose #form-wrap { display: grid; grid-template-rows: 0fr; min-height: 447px; height: auto; top: 0; transition: none; }
+  .page-prose #form-wrap:hover { height: auto; top: 0; }
+  .page-prose #form-wrap #envelope { padding: 0; min-height: 0; max-width: 100%; transition: none; }
+  .page-prose #envelope form { padding: 136px 0 260px; }
+  .page-prose #envelope .formmain { border-color: var(--line); box-shadow: 0 4px 16px #10234440; }
+  .page-prose #form-wrap:is(:hover, :focus-within) { grid-template-rows: 1fr; }
+  .page-prose #form-wrap:is(:hover, :focus-within) form { padding-top: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-motion='on'] .page-prose #form-wrap { transition: grid-template-rows .5s ease; }
+    html[data-motion='on'] .page-prose #envelope form { transition: padding-top .5s ease; }
+  }
+}
