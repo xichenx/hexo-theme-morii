@@ -36,3 +36,9 @@
   .lightbox-help { font-size: 10px; }
   .lightbox .lightbox-controls { gap: 10px; }
 }
+
+.album-empty { display: grid; justify-items: center; padding: clamp(32px, 7vh, 80px) 0; text-align: center; }
+.album-empty svg { width: clamp(164px, 35vw, 212px); filter: drop-shadow(0 9px 12px rgb(36 49 105 / 14%)); }
+.album-empty h2 { margin: 20px 0 0; font-size: clamp(19px, 2vw, 23px); line-height: 1.45; }
+.album-empty .text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; }
+.album-empty .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }

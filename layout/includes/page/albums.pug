@@ -11,9 +11,29 @@ if albums.length
           strong= album.title
           small= album.description
 else
-  .empty-panel.panel
-    span.empty-panel__icon(aria-hidden='true') ◇
-    h2 #{morii_t("相册正在慢慢收集")}
-    p #{morii_t("把值得记住的瞬间，留到这里。")}
+  section.album-empty
+    svg(viewBox='0 0 240 180' aria-hidden='true' focusable='false')
+      defs
+        linearGradient#album-sky(x2='0' y2='1')
+          stop(stop-color='#899af7')
+          stop(offset='.68' stop-color='#ffd5c1')
+          stop(offset='1' stop-color='#ffb38a')
+      g(transform='rotate(-13 95 90)')
+        rect(x='37' y='22' width='114' height='132' rx='6' fill='#f1f4ff')
+        rect(x='45' y='30' width='98' height='98' rx='2' fill='#a5ccee')
+        path(d='M45 88 78 53 143 114V128H45Z' fill='#76aaa9')
+        path(d='M45 108 86 78 143 128H45Z' fill='#47778b')
+      g(transform='rotate(9 148 90)')
+        rect(x='86' y='21' width='118' height='136' rx='6' fill='#fff')
+        rect(x='94' y='29' width='102' height='102' rx='2' fill='url(#album-sky)')
+        circle(cx='157' cy='79' r='15' fill='#fff6d5')
+        path(d='M94 91 133 77 152 91 180 71 196 77V131H94Z' fill='#8682bf')
+        path(d='M94 74Q116 77 144 97L196 84V131H94Z' fill='#525896')
+        path(d='M94 98H196V131H94Z' fill='#aba9ed')
+        path(d='M94 105Q115 104 136 117L94 131ZM196 105Q171 112 151 131H196Z' fill='#37477f')
+        path(d='M147 101h18m-15 5h10m-13 5h7M149 116h3' stroke='#ffddbb' stroke-width='2' stroke-linecap='round')
+        path(d='M112 57q4-1 7 3 2-5 7-5m2-8q3 0 5 2 2-3 5-3' stroke='#495281' stroke-width='1.6' fill='none')
+      path(d='M65 4q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M222 99q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8' fill='var(--accent)')
+    h2= morii_t("这里还没有照片")
     if morii_has_page('/essay/')
       a.text-link(href=url_for('/essay/')) #{morii_t("先看看即刻短文 →")}

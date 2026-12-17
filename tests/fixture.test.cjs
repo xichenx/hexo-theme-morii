@@ -673,3 +673,14 @@ test('series pages, article order and responsive covers work in English under a 
   } else assert.equal(doc.querySelector('.article-cover').getAttribute('srcset'), null);
   for (const dom of [index, detail, article]) dom.window.close();
 });
+
+test('empty album shows a local illustration and a root-aware moments link', async () => {
+  const output = await buildDemo({ root: '/blog/', sourceOverrides: { '_data/album.yml': '[]' } });
+  const dom = new JSDOM(fs.readFileSync(path.join(output, 'album/index.html'), 'utf8'));
+  const document = dom.window.document;
+  assert.equal(document.querySelector('.album-grid'), null);
+  assert.ok(document.querySelector('.album-empty svg[aria-hidden="true"]'));
+  assert.equal(document.querySelector('.album-empty h2').textContent, '这里还没有照片');
+  assert.equal(document.querySelector('.album-empty a').getAttribute('href'), '/blog/essay/');
+  dom.window.close();
+});
