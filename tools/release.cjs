@@ -42,7 +42,7 @@ function pack(tag) {
     const start = changelog.indexOf(heading);
     if (start < 0) throw new Error(`Add ${heading} to CHANGELOG.md before packaging.`);
     const section = changelog.slice(start).split(/\n## /)[0];
-    fs.writeFileSync(path.join(dist, 'RELEASE_NOTES.md'), `${section}\n\n安装：解压 ZIP，将 morii 目录放入 Hexo 的 themes/，安装 hexo-renderer-pug 并设置 theme: morii。许可证：MIT。\n`);
+    fs.writeFileSync(path.join(dist, 'RELEASE_NOTES.md'), `${section}\n\n安装：解压 ZIP，将 morii 目录放入 Hexo 的 themes/，在博客根目录运行 \`npm --prefix themes/morii install --omit=dev\` 安装主题依赖，确认博客已安装 hexo-renderer-pug 并设置 theme: morii。许可证：MIT。\n`);
   } finally { fs.rmSync(stage, { recursive: true, force: true }); }
   return info;
 }
