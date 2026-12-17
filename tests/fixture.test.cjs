@@ -258,7 +258,15 @@ test('theme builds independently at both domain root and a Pages subdirectory', 
       assert.ok(href.startsWith(`${prefix}categories/`), 'Topic links stay within deployment root');
       assert.ok(fs.existsSync(path.join(output, decodeURIComponent(href.slice(prefix.length)), 'index.html')), 'Topic links point to generated categories');
     }
-    assert.ok(directory.window.document.querySelector('.category-topic-updated time'));
+    const latestLinks = directory.window.document.querySelectorAll('.category-folder .category-latest');
+    assert.equal(latestLinks.length, topicLinks.length);
+    for (const link of latestLinks) {
+      assert.ok(link.querySelector('.category-topic-updated time[datetime]'));
+      assert.ok(link.querySelector('.category-latest-title').textContent.trim());
+      const href = link.getAttribute('href');
+      assert.ok(href.startsWith(prefix));
+      assert.ok(fs.existsSync(path.join(output, decodeURIComponent(href.slice(prefix.length)), 'index.html')), 'Latest links point to generated posts');
+    }
     assert.equal(directory.window.document.querySelector('.taxonomy-card'), null);
     directory.window.close();
     assert.ok(JSON.stringify(index).includes('欢迎使用 Morii'));

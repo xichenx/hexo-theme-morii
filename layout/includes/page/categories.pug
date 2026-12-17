@@ -1,21 +1,24 @@
 - var directoryTopics = morii_category_directory(site.categories)
 .category-atlas
   .category-atlas-heading
-    h2 #{morii_t("全部主题")} #[span=directoryTopics.length]
-    span #{morii_t("按文章数量排列")}
+    h2 #{morii_t("分类目录")} #[span=directoryTopics.length]
+    a(href=url_for('/archives/')) #{morii_t("全部文章 ↗")}
   nav.category-atlas-topics(aria-label=morii_t("选择分类"))
-    each category, index in directoryTopics
-      a.category-topic-link(href=url_for(category.path) data-tone=category.tone)
-        span.category-topic-symbol(aria-hidden='true')= category.symbol
-        .category-topic-copy
-          h2= category.name
-          p
-            strong #{category.count} #{morii_t("篇文章")}
-            if category.latest.length
-              span.category-topic-updated #{morii_t("最近发布")} #[time(datetime=date_xml(category.latest[0].date))=date(category.latest[0].date, 'YYYY.MM.DD')]
-        span.category-topic-arrow(aria-hidden='true') ↗
+    each category in directoryTopics
+      - var latest = category.latest[0]
+      .category-folder(data-tone=category.tone)
+        svg.category-folder-tab(viewBox='0 0 128 24' aria-hidden='true')
+          path(fill='currentColor' d='M0 24V16Q0 0 16 0H85C98 0 101 18 114 18H128V24Z')
+        .category-folder-body
+          h3
+            a.category-topic-link(href=url_for(category.path))
+              span= category.name
+              small #{category.count} #{morii_t("篇文章")}
+          if latest
+            a.category-latest(href=url_for(latest.path))
+              span.category-topic-updated
+                | #{morii_t("最近发布")}
+                time(datetime=date_xml(latest.date))= date(latest.date, 'YYYY.MM.DD')
+              span.category-latest-title= latest.title
   if !directoryTopics.length
     p.empty-state #{morii_t("暂时没有分类，先去文章归档看看吧。")}
-  .category-atlas-footer
-    span #{morii_t("持续记录，慢慢积累。")}
-    a(href=url_for('/archives/')) #{morii_t("按时间浏览全部文章 →")}
