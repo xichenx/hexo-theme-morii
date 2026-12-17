@@ -1,4 +1,6 @@
 brand: Morii
+reading_list:
+  enable: true
 tagline: 用卡片，收藏技术与生活。
 intro: 这里是 Morii 主题的独立演示站，展示文章、卡片与音乐体验。
 avatar: /icons/brand/morii-logo.png

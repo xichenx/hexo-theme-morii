@@ -59,7 +59,6 @@
       const active = saved.includes(pathFor(button.dataset.savePost));
       button.hidden = false;
       button.setAttribute('aria-pressed', String(active));
-      button.textContent = active ? t("已加入稍后阅读 ★") : t("加入稍后阅读 ☆");
       if (storageError && message) message.textContent = storageError;
     }
     if (!page || !grid) return;
@@ -103,7 +102,7 @@
       if (entry) {
         const link = document.createElement('a');
         link.className = 'text-link';
-        link.href = path;
+        link.href = progress.has(path) ? path + '#morii-resume' : path;
         link.textContent = t("继续阅读 →");
         actions.append(link);
       }

@@ -20,7 +20,7 @@ test('article sidebar can sit on the left while focus, mobile and print stay sin
   }
   await noOverflow(page);
 
-  await page.locator('.reading-settings summary').click();
+  await page.locator('#navigation-open').click();
   const focus = page.locator('#reading-focus-toggle');
   await focus.click();
   await expect(sidebar).toBeHidden();
@@ -28,6 +28,7 @@ test('article sidebar can sit on the left while focus, mobile and print stay sin
   await expect(page.locator('[data-reading-toc]')).toBeVisible();
   await noOverflow(page);
   await focus.click();
+  await page.locator('#navigation-close').click();
 
   await page.emulateMedia({ media: 'print' });
   await expect(layout).toHaveCSS('display', 'block');

@@ -19,7 +19,7 @@ aside.sidebar(aria-label=morii_t("站点信息"))
         a(href=url_for('/tags/')) #[span #{morii_t("标签索引")}] #[b →]
       if morii_has_page('/essay/')
         a(href=url_for('/essay/')) #[span #{morii_t("即刻短文")}] #[b →]
-      if !theme.reading_list || theme.reading_list.enable !== false
+      if theme.reading_list && theme.reading_list.enable === true
         a(href=url_for('/reading-list/')) #[span #{morii_t("稍后阅读")}] #[b →]
   - var recentPosts = morii_recent_posts()
   if recentPosts.items.length

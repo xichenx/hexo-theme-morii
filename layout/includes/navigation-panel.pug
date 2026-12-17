@@ -33,9 +33,11 @@ if !theme.quick_navigation || theme.quick_navigation.enable !== false
             button(type='button' data-theme-auto aria-pressed='false' hidden)= morii_t("跟随定时主题")
           if is_post()
             if !theme.article || theme.article.reading_settings !== false
-              button(type='button' data-control='reading-focus-toggle' aria-pressed='false') #{morii_t("专注阅读")}
-            if !theme.reading_list || theme.reading_list.enable !== false
-              button(type='button' data-control-bookmark) #{morii_t("收藏本文")}
+              button#reading-focus-toggle(type='button' aria-pressed='false' hidden) #{morii_t("专注阅读")}
+            if theme.reading_list && theme.reading_list.enable === true
+              button(type='button' data-save-post=url_for(page.path) aria-pressed='false' hidden) #{morii_t("收藏本文")}
+          if is_post() && (theme.reading_list && theme.reading_list.enable === true)
+            span.sr-only#reading-list-message(role='status')
         .navigation-tool-music
           button(type='button' data-control-music disabled)
             svg(viewBox='0 0 32 32' aria-hidden='true')

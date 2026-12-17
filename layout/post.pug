@@ -25,6 +25,7 @@ block content
       - var showReadingTime = typeof page.meta_reading_time === 'boolean' ? page.meta_reading_time : !postMeta || postMeta.reading_time !== false
       - var wordCount = showWordCount ? morii_article_word_count(page) : ''
       - var readingTime = showReadingTime ? morii_reading_time(page) : ''
+      - var allowResume = !page.password && (!theme.article || !theme.article.resume || theme.article.resume.enable !== false)
       .article-meta
         .article-meta__group
           svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' aria-hidden='true')
@@ -35,8 +36,8 @@ block content
               span #{morii_t("发布于")} #[time(datetime=date_xml(page.date))=date(page.date, 'YYYY-MM-DD')]
             if postDateType !== 'created'
               span #{morii_t("更新于")} #[time(datetime=date_xml(page.updated || page.date))=date(page.updated || page.date, 'YYYY-MM-DD')]
-        if wordCount || readingTime
-          .article-meta__group
+        if wordCount || readingTime || allowResume
+          .article-meta__group(class=!wordCount && !readingTime ? "resume-only" : null)
             svg(viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
               path(d='M12 6c-2.5-1.7-5.7-2-9-1v14c3-1 6.5-.7 9 1 2.5-1.7 6-2 9-1V5c-3-.9-6.5-.7-9 1zM12 6v14')
             .article-meta__items
@@ -44,6 +45,11 @@ block content
                 span= wordCount
               if readingTime
                 span= readingTime
+              if allowResume
+                span.resume-hint(hidden)
+                  button(type='button' data-resume-go)
+                    | #{morii_t("继续阅读")} · #[b]
+                  button(type='button' data-resume-dismiss aria-label=morii_t("关闭")) ×
     if heroPalette
       .post-hero-media(data-cover-frame aria-hidden='true')
         img.article-cover(src=heroCover.src srcset=heroCover.srcset sizes=heroCover.sizes width=heroCover.width height=heroCover.height alt='' fetchpriority='high' decoding='async')
@@ -53,21 +59,6 @@ block content
   - var sidebarPosition = [page.sidebar_position, theme.article && theme.article.sidebar_position].find(function(position) { return position === 'left' || position === 'right' })
   .wrap.reading-layout(class=sidebarPosition === 'left' ? 'reading-layout--left' : null)
     article.article-card
-      .article-toolbar
-        if !theme.reading_list || theme.reading_list.enable !== false
-          .article-save-tools
-            button.reading-preference-button(type='button' data-save-post=url_for(page.path) aria-pressed='false' hidden) #{morii_t("加入稍后阅读 ☆")}
-            a.text-link(href=url_for('/reading-list/')) #{morii_t("查看清单 →")}
-          p#reading-list-message(role='status' aria-live='polite')
-        include includes/reading-settings.pug
-      if !page.password && (!theme.article || !theme.article.resume || theme.article.resume.enable !== false)
-        .reading-resume#reading-resume(data-updated=date_xml(page.updated || page.date) hidden)
-          .reading-resume__copy
-            strong #{morii_t("继续上次阅读")}
-            p#reading-resume-description
-          .reading-resume__actions
-            button.reading-preference-button#reading-resume-continue(type='button') #{morii_t("继续阅读 →")}
-            button.reading-preference-button#reading-resume-clear(type='button') #{morii_t("清除本篇记录")}
       include includes/article-series.pug
       - var outdatedNotice = morii_outdated_notice(page)
       if outdatedNotice && outdatedNotice.position === 'top'
@@ -84,6 +75,7 @@ block content
       - var codeViewer = typeof page.code_viewer === 'boolean' ? page.code_viewer : codeSettings.viewer !== false
       - var codeStartCollapsed = typeof page.code_start_collapsed === 'boolean' ? page.code_start_collapsed : codeSettings.start_collapsed !== false
       .article-body(
+        data-reading-updated=allowResume ? date_xml(page.updated || page.date) : null
         data-code-style=codeStyle.style
         data-code-theme=codeStyle.theme
         data-code-word-wrap=String(codeWrap)

@@ -22,7 +22,7 @@ hexo.extend.helper.register('morii_navigation', function () {
   };
   const config = hexo.theme.config;
   const items = [...(Array.isArray(config.menu) ? config.menu : []), ...(this.morii_has_page?.('/tags/') ? [{ name: t("标签"), path: '/tags/' }] : []), ...(Array.isArray(config.explore) ? config.explore : [])];
-  if (config.reading_list?.enable !== false) items.push({ name: t("稍后阅读"), path: '/reading-list/' });
+  if (config.reading_list?.enable === true) items.push({ name: t("稍后阅读"), path: '/reading-list/' });
   if (this.morii_series_catalog?.().length) items.push({ name: t('专题与系列'), path: '/series/', icon: 'book', description: t('沿着一条线索，系统地读下去。') });
   const seen = new Set();
   return items.flatMap(item => {
@@ -34,7 +34,7 @@ hexo.extend.helper.register('morii_navigation', function () {
       try { if (!/^https?:$/.test(new URL(path).protocol)) return []; } catch { return []; }
     }
     const key = path === '/' ? '/' : path.split('/').filter(Boolean)[0];
-    if (key === 'reading-list' && config.reading_list?.enable === false) return [];
+    if (key === 'reading-list' && config.reading_list?.enable !== true) return [];
     const identity = path.replace(/\/$/, '');
     if (seen.has(identity)) return [];
     seen.add(identity);

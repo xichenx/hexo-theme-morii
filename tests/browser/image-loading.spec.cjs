@@ -30,9 +30,8 @@ test('body images load on scroll and in print preview, with image viewing availa
   await later.click();
   await expect(page.locator('#image-dialog')).toBeVisible();
   await page.locator('#image-close').click();
-  await page.locator('.reading-settings summary').click();
   expect(requested).not.toContain('print.svg');
-  await page.locator('.reading-settings [data-preview-print]').click();
+  await page.locator('.article-tools [data-preview-print]').evaluate(button => button.click());
   await expect.poll(() => requested.includes('print.svg')).toBe(true);
   await expect.poll(() => page.locator('.article-body img[alt="Print"]').evaluate(image => image.naturalWidth)).toBe(120);
 });

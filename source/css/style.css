@@ -1677,22 +1677,12 @@ a.footer-filing__item:focus-visible { outline: 2px solid var(--accent); outline-
 .moment-filter [role='status'] { margin-inline-start:auto; }
 #search-more { display: block; margin: 16px auto 0; }
 #search-service-status { font-size: 11px; }
-.reading-settings { margin-top: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-.reading-settings > summary { padding: 12px 16px; cursor: pointer; font-size: 12px; color: var(--accent); font-weight: 700; }
-.reading-settings__panel { padding: 4px 16px 14px; }
-.reading-settings__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 9px 0; font-size: 12px; }
 .reading-preference-button { border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .reading-preference-button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: white; }
 .reading-preference-button:disabled { opacity: .4; cursor: default; }
-#reading-settings-status { margin: 12px 0 0; font-size: 11px; line-height: 1.8; color: var(--muted); }
 .reading-focus .reading-layout { grid-template-columns: minmax(0, 900px); justify-content: center; }
 .reading-focus .reading-aside { display: none; }
 .reading-focus .mobile-toc { display: block; margin-left: 42px; margin-right: 42px; }
-.article-save-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 20px; }
-.article-save-tools .text-link { font-size: 12px; }
-.article-save-tools [aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
-#reading-list-message { font-size: 11px; line-height: 1.8; color: var(--muted); margin: 9px 0 0; }
-#reading-list-message:empty { display: none; }
 .reading-list-intro { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 26px; margin: 24px 0; }
 .reading-list-intro h2 { margin: 0 0 8px; font-size: 22px; }
 .reading-list-intro p { color: var(--muted); font-size: 13px; line-height: 1.9; margin: 0; }

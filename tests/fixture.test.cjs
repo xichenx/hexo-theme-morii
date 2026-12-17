@@ -711,3 +711,17 @@ test('comments follow page defaults and explicit overrides with matching service
     }
   }
 });
+
+test('reading progress is independent of the disabled reading list', async () => {
+  const config = require('js-yaml').load(fs.readFileSync(path.join(__dirname, '../_config.yml'), 'utf8'));
+  assert.equal(config.reading_list.enable, false);
+  const output = await buildDemo({ themeOverrides: { reading_list: config.reading_list, footer: { nav: [] } } });
+  assert.equal(fs.existsSync(path.join(output, 'reading-list/index.html')), false);
+  const dom = new JSDOM(fs.readFileSync(path.join(output, 'posts/welcome/index.html'), 'utf8'));
+  const doc = dom.window.document;
+  assert.equal(doc.querySelector('[data-save-post], a[href*="/reading-list/"], script[src*="/js/reading-list."]'), null);
+  assert.ok(doc.querySelector('script[src*="/js/reading-resume."]'));
+  assert.ok(doc.querySelector('.article-body[data-reading-updated]'));
+  assert.ok(doc.querySelector('.resume-hint[hidden] [data-resume-go]'));
+  dom.window.close();
+});

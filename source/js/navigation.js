@@ -9,17 +9,10 @@
       control.disabled = !target || target.disabled;
       if (control.hasAttribute('aria-pressed')) control.setAttribute('aria-pressed', control.dataset.control === 'theme-toggle' ? String(document.documentElement.dataset.theme === 'dark') : target?.getAttribute('aria-pressed') || 'false');
     });
-    const bookmark = dialog.querySelector('[data-control-bookmark]');
-    if (bookmark) { const target = document.querySelector('[data-save-post]'); bookmark.disabled = !target || target.hidden; bookmark.setAttribute('aria-pressed', target?.getAttribute('aria-pressed') || 'false'); }
   };
   dialog.querySelectorAll('[data-control]').forEach(control => control.addEventListener('click', () => {
     document.getElementById(control.dataset.control)?.click(); syncControls();
   }));
-  const bookmark = dialog.querySelector('[data-control-bookmark]');
-  bookmark?.addEventListener('click', () => {
-    document.querySelector('[data-save-post]')?.click();
-    bookmark.setAttribute('aria-pressed', document.querySelector('[data-save-post]')?.getAttribute('aria-pressed') || 'false');
-  });
   const control = dialog.querySelector('[data-control-music]');
   const track = control?.querySelector('[data-control-track]');
   const musicError = dialog.querySelector('.navigation-music-error');

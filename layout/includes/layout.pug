@@ -164,7 +164,7 @@ html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_
             nav.footer-explore(aria-label=morii_t("更多探索"))
               each item in theme.explore
                 a(href=url_for(item.path))= morii_nav_label(item.name)
-              if !theme.reading_list || theme.reading_list.enable !== false
+              if theme.reading_list && theme.reading_list.enable === true
                 a(href=url_for('/reading-list/')) #{morii_t("稍后阅读")}
           span #{morii_t("用 Hexo 与 Morii Theme 构建")}
         - var footerRuntime = morii_runtime()
@@ -246,7 +246,7 @@ html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_
       script(src=morii_asset('/js/social.js') defer)
     if morii_clock().enable && (is_home() || is_archive() || is_category() || is_tag() || (is_post() && !tocOptions.simple))
       script(src=morii_asset('/js/clock.js') defer)
-    if (is_post() || page.type === 'reading_list') && (!theme.reading_list || theme.reading_list.enable !== false)
+    if (is_post() || page.type === 'reading_list') && (theme.reading_list && theme.reading_list.enable === true)
       if page.type === 'reading_list' && (!theme.article || !theme.article.resume || theme.article.resume.enable !== false)
         script(src=morii_asset('/js/reading-resume.js') defer)
       script(src=morii_asset('/js/reading-list.js') defer)
@@ -272,7 +272,7 @@ html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_
         script(src=morii_asset('/js/share.js') defer)
       if !theme.article || !theme.article.print || theme.article.print.enable !== false
         script(src=morii_asset('/js/print.js') defer)
-      if !theme.article || theme.article.reading_settings !== false
+      if (!theme.quick_navigation || theme.quick_navigation.enable !== false) && (!theme.article || theme.article.reading_settings !== false)
         script(src=morii_asset('/js/reading-preferences.js') defer)
     if is_post() && (articleEnhancements.mermaid || articleEnhancements.math)
       script(src=morii_asset('/js/article-enhancements.js') defer data-mermaid=articleEnhancements.mermaid ? url_for(articleEnhancements.mermaidURL) : null data-diagram-viewer=articleEnhancements.mermaid ? morii_asset('/js/diagram-viewer.js') : null data-diagram-viewer-css=articleEnhancements.mermaid ? morii_asset('/css/diagram-viewer.css') : null data-math=articleEnhancements.math ? url_for(articleEnhancements.mathURL) : null data-math-css=articleEnhancements.math ? url_for(articleEnhancements.mathCSS) : null)

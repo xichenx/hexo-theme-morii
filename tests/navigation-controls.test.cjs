@@ -6,15 +6,23 @@ const path = require('node:path');
 const pug = require('pug');
 const { JSDOM } = require('jsdom');
 
+const renderPanel = (theme = {}) => pug.renderFile(path.join(__dirname, '../layout/includes/navigation-panel.pug'), { theme, page: { path: 'post/' }, url_for: path => '/' + path, is_post: () => true, morii_t: key => key, morii_navigation: () => [], morii_music: () => ({ tracks: [] }) });
+
+test('navigation hides bookmarks by default and keeps focus mode', () => {
+  const markup = renderPanel();
+  assert.doesNotMatch(markup, /data-save-post/);
+  assert.match(markup, /reading-focus-toggle/);
+});
+
 test('navigation controls reuse reading preferences, bookmark and the existing audio player', () => {
-  const markup = pug.renderFile(path.join(__dirname, '../layout/includes/navigation-panel.pug'), { theme: {}, page: {}, is_post: () => true, morii_t: key => key, morii_navigation: () => [], morii_music: () => ({ tracks: [] }) });
-  const settings = pug.renderFile(path.join(__dirname, '../layout/includes/reading-settings.pug'), { theme: {}, morii_t: key => key });
-  const dom = new JSDOM(`<button id="navigation-open"></button><button id="theme-toggle"></button><button data-save-post="/post/" aria-pressed="false"></button><article class="article-body"></article>${settings}${markup}`, { url: 'https://example.test/post/', runScripts: 'outside-only' });
+  const markup = renderPanel({ reading_list: { enable: true } });
+  const dom = new JSDOM(`<button id="navigation-open"></button><button id="theme-toggle"></button><article class="article-body"></article>${markup}`, { url: 'https://example.test/post/', runScripts: 'outside-only' });
   const w = dom.window, d = w.document, dialog = d.getElementById('navigation-dialog');
   w.MoriiShowModal = (panel, ready) => { panel.showModal(); ready?.(); };
   dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; dialog.dispatchEvent(new w.Event('close')); };
   const toggle = d.getElementById('theme-toggle'); toggle.addEventListener('click', () => { d.documentElement.dataset.theme = d.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; });
-  const saved = d.querySelector('[data-save-post]'); saved.addEventListener('click', () => saved.setAttribute('aria-pressed', String(saved.getAttribute('aria-pressed') !== 'true')));
+  const saved = d.querySelector('[data-save-post]');
+  w.eval(fs.readFileSync(path.join(__dirname, '../source/js/reading-list.js'), 'utf8'));
   const state = { tracks: [{ title: 'Original track' }], current: 0, playing: false }; let listener; let toggles = 0; let subscribed = 0; let released = 0;
   const player = w.MoriiMusic = { subscribe(fn) { subscribed++; listener = fn; fn(state); return () => { released++; listener = null; }; }, toggle() { toggles++; state.playing = !state.playing; listener(state); } };
   w.localStorage.setItem('morii-reading-preferences', JSON.stringify({ font: 21, focus: false }));
@@ -23,10 +31,10 @@ test('navigation controls reuse reading preferences, bookmark and the existing a
   d.getElementById('navigation-open').click(); assert.equal(dialog.open, true);
   assert.equal(d.querySelector('[data-control^="reading-font"], [id^="reading-font"], [data-control-font]'), null);
   assert.equal(d.querySelector('.article-body').style.getPropertyValue('--reading-font-size'), '');
-  d.querySelector('[data-control="reading-focus-toggle"]').click(); assert.equal(d.documentElement.classList.contains('reading-focus'), true);
+  d.querySelector('#reading-focus-toggle').click(); assert.equal(d.documentElement.classList.contains('reading-focus'), true);
   assert.deepEqual(JSON.parse(w.localStorage.getItem('morii-reading-preferences')), { focus: true });
   d.querySelector('[data-control="theme-toggle"]').click(); assert.equal(d.documentElement.dataset.theme, 'dark');
-  d.querySelector('[data-control-bookmark]').click(); assert.equal(saved.getAttribute('aria-pressed'), 'true');
+  saved.click(); assert.equal(saved.getAttribute('aria-pressed'), 'true');
   const capsule = d.querySelector('[data-control-music]');
   assert.equal(capsule.getAttribute('aria-label'), '播放音乐 · Original track');
   capsule.querySelector('[data-control-track]').click();

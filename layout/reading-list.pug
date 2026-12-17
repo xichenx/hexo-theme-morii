@@ -32,7 +32,8 @@ block content
       .empty-panel.panel#reading-list-empty(hidden)
         span.empty-panel__icon(aria-hidden='true') ☆
         h2 #{morii_t("还没有收藏文章")}
-        p #{morii_t("在文章标题下点击“加入稍后阅读”，下次可以从这里继续。")}
+        if !theme.quick_navigation || theme.quick_navigation.enable !== false
+          p #{morii_t("在文章页打开快捷导航，点击“收藏本文”即可加入清单。")}
         a.button.button--primary(href=url_for('/archives/')) #{morii_t("浏览文章 →")}
       noscript
         p #{morii_t("收藏清单需要 JavaScript 来读取当前浏览器中的记录。")}

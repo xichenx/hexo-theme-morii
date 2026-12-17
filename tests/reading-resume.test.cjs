@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, '../source/js/reading-resume
 const key = 'morii-reading-progress';
 const entry = overrides => ({ path: '/blog/posts/long/', updated: 'v1', ratio: .5, at: Date.now(), anchor: 'section', offset: 550, ...overrides });
 function fixture({ entries = [], hash = '', blocked = false, updated = 'v1' } = {}) {
-  const dom = new JSDOM(`<link rel="canonical" href="https://example.test/blog/posts/long/"><div id="reading-resume" data-updated="${updated}" hidden><p id="reading-resume-description"></p><button id="reading-resume-continue">继续</button><button id="reading-resume-clear">清除</button></div><article class="article-body"><h2 id="section">章节一</h2></article><div id="theme-announcement"></div>`, { url: `https://example.test/blog/posts/long/${hash}`, runScripts: 'outside-only' });
+  const dom = new JSDOM(`<link rel="canonical" href="https://example.test/blog/posts/long/"><span hidden class="resume-hint"><button data-resume-go><b></b></button><button data-resume-dismiss></button></span><article class="article-body" data-reading-updated="${updated}"><h2 id="section">章节一</h2></article><div id="theme-announcement"></div>`, { url: `https://example.test/blog/posts/long/${hash}`, runScripts: 'outside-only' });
   const { window } = dom;
   const { document } = window;
   window.localStorage.setItem(key, JSON.stringify(entries));
@@ -24,19 +24,25 @@ function fixture({ entries = [], hash = '', blocked = false, updated = 'v1' } = 
   window.eval(source);
   const interact = () => document.dispatchEvent(new window.Event('wheel', { bubbles: true }));
   const leave = () => window.dispatchEvent(new window.Event('pagehide'));
-  return { dom, window, document, scrolls, interact, leave, banner: document.getElementById('reading-resume'), read: () => JSON.parse(window.localStorage.getItem(key)) };
+  return { dom, window, document, scrolls, interact, leave, read: () => JSON.parse(window.localStorage.getItem(key)) };
 }
 
 test('resume is opt-in, follows the saved anchor, and never overwrites progress on initial load', () => {
   const f = fixture({ entries: [entry()] });
-  assert.equal(f.banner.hidden, false);
   assert.equal(f.scrolls.length, 0);
-  assert.ok(f.document.getElementById('reading-resume-description').textContent.includes('50% · 章节一'));
+  assert.equal(f.document.querySelector('.resume-hint').hidden, false);
+  assert.equal(f.document.querySelector('.resume-hint b').textContent, '50%');
+  f.document.querySelector('[data-resume-dismiss]').click();
+  assert.equal(f.document.querySelector('.resume-hint').hidden, true);
   f.leave();
   assert.equal(f.read()[0].ratio, .5);
-  f.document.getElementById('reading-resume-continue').click();
+  f.dom.window.close();
+});
+
+test('a reading list resume link restores the saved anchor once', () => {
+  const f = fixture({ entries: [entry()], hash: '#morii-resume' });
   assert.equal(f.scrolls[0].top, 2050);
-  assert.equal(f.banner.hidden, true);
+  assert.equal(f.window.location.hash, '');
   assert.equal(f.document.activeElement.id, 'section');
   f.dom.window.close();
 });
@@ -57,17 +63,6 @@ test('records use deployment paths, keep other articles, and clear after finishi
   f.dom.window.close();
 });
 
-test('clear removes only this article and suppresses re-saving during the same visit', () => {
-  const f = fixture({ entries: [entry(), entry({ path: '/blog/posts/other/' })] });
-  f.document.getElementById('reading-resume-clear').click();
-  f.interact();
-  f.window.scrollY = 2050;
-  f.leave();
-  assert.equal(f.banner.hidden, true);
-  assert.deepEqual(f.read().map(item => item.path), ['/blog/posts/other/']);
-  f.dom.window.close();
-});
-
 test('hash links, changed articles, expired data and denied storage do not cause navigation', () => {
   for (const options of [
     { entries: [entry()], hash: '#section' },
@@ -77,11 +72,19 @@ test('hash links, changed articles, expired data and denied storage do not cause
     { blocked: true }
   ]) {
     const f = fixture(options);
-    assert.equal(f.banner.hidden, true);
+    assert.equal(f.document.querySelector('.resume-hint').hidden, true);
     assert.equal(f.scrolls.length, 0);
     f.interact();
     f.window.scrollY = 2050;
     assert.doesNotThrow(f.leave);
     f.dom.window.close();
   }
+});
+
+test('resume works directly on an article without a saved list', () => {
+  const f = fixture({ entries: [entry()] });
+  f.document.querySelector('[data-resume-go]').click();
+  assert.equal(f.scrolls[0].top, 2050);
+  assert.equal(f.document.querySelector('.resume-hint').hidden, true);
+  f.dom.window.close();
 });
