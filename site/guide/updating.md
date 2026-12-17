@@ -1,12 +1,12 @@
 # 更新 Morii 主题
 
-本指南的目标版本为 **v1.1.5**。本次更新涉及文章封面、快捷导航、音乐播放和手机端弹窗。[v1.1.5 更新日志](https://github.com/xichenx/hexo-theme-morii/blob/v1.1.5/CHANGELOG.md#115)
+本指南的目标版本为 **v1.1.6**。本次更新涉及阅读进度、评论展示、流程图渲染和手机端弹窗。[v1.1.6 更新日志](https://github.com/xichenx/hexo-theme-morii/blob/v1.1.6/CHANGELOG.md#116)
 
 从较旧版本升级时，也可参考 [Morii 1.1 系列升级指南](/guide/upgrade-1-1)中的配置变更和验证清单。
 
 在博客根目录确认主题安装位置。如果存在 `themes/morii/`，Hexo 优先使用该目录。如果只有 `node_modules/hexo-theme-morii/`，就按 npm 安装方式更新。
 
-升级前请先确认[天气定位、外链封面取色和使用统计的默认行为](/guide/upgrade-1-1#changes)。
+升级前请先确认[稍后阅读、评论和流程图的默认行为](/guide/upgrade-1-1#changes)。
 
 ## 1. 先备份自己的内容
 
@@ -37,7 +37,7 @@ npm install --save-exact hexo-theme-morii@latest
 npm list hexo-theme-morii
 ```
 
-此命令安装 npm 上的最新正式版，并将实际版本号写入依赖。需要固定到 v1.1.5 时，可将 `@latest` 改为 `@1.1.5`。
+此命令安装 npm 上的最新正式版，并将实际版本号写入依赖。需要固定到 v1.1.6 时，可将 `@latest` 改为 `@1.1.6`。
 
 ### Git 安装
 
@@ -46,13 +46,15 @@ npm list hexo-theme-morii
 ```bash
 git -C themes/morii status --short --branch
 git -C themes/morii pull --ff-only
+npm --prefix themes/morii ci --omit=dev
 ```
 
-如果主题检出的是发布标签，可以用下面的命令升级到 v1.1.5。有主题源码改动时，先备份或提交，再更新。站点设置可以统一放在博客根目录的 `_config.morii.yml` 中。
+如果主题检出的是发布标签，可以用下面的命令升级到 v1.1.6。有主题源码改动时，先备份或提交，再更新。站点设置可以统一放在博客根目录的 `_config.morii.yml` 中。
 
 ```bash
 git -C themes/morii fetch --tags
-git -C themes/morii switch --detach v1.1.5
+git -C themes/morii switch --detach v1.1.6
+npm --prefix themes/morii ci --omit=dev
 ```
 
 ## 4. 重新生成并检查

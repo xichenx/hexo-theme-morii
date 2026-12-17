@@ -8,15 +8,37 @@ next:
 
 # 升级 Morii 1.1 系列
 
-这份指南适用于已经在用 Morii 的博客，以下以 **v1.1.5** 为例。首次接入可从[安装教程](/guide/getting-started)开始。
+这份指南适用于已经在用 Morii 的博客，以下以 **v1.1.6** 为例。首次接入可从[安装教程](/guide/getting-started)开始。
 
-[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.5 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.5)
+[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.6 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.6)
 
-## 从 v1.1.4 升级前先看这三项 {#changes}
+## 从 v1.1.5 升级 {#changes}
+
+保留博客根目录的 `_config.morii.yml`。先检查以下三项，已有配置只需修改对应字段。
+
+| 功能 | v1.1.6 的变化 | 如何保留原有体验 |
+| --- | --- | --- |
+| [稍后阅读和续读](/config/article) | 稍后阅读默认关闭，阅读进度独立保留。文章顶部的工具栏已移除，续读提示移到阅读时长旁。 | 需要清单时设置 `reading_list.enable: true`，在快捷导航中收藏文章。已有的显式开启配置仍然生效。 |
+| 评论 | 启用评论服务后，文章、友链、即刻和留言板默认显示评论。相册等其他页面默认隐藏。 | 在页面 Front Matter 中写 `comments: true` 或 `comments: false` 单独控制。全站关闭时单页无法开启。 |
+| [流程图](/config/iteration) | 普通流程图由 Beautiful Mermaid 在构建时生成 SVG，其他图表继续使用原生 Mermaid。 | 需要保留原布局的文章可在 Front Matter 中设置 `mermaid_renderer: native`。 |
+
+只需要续读时，可以使用以下配置。重新打开未读完的长文，点击「继续阅读」才会跳转。点击 × 仅收起本次提示，进度仍保存在当前浏览器。
+
+```yaml
+reading_list:
+  enable: false
+article:
+  resume:
+    enable: true
+```
+
+升级后还可以检查分类页的最新文章链接、空相册、留言板信封和紧凑页脚。手机上打开快捷导航，滑动蒙层时底下的页面应保持原位。播放音乐时，可在支持系统媒体控制的设备上检查锁屏封面、歌名和切歌按钮。
+
+## 从 v1.1.4 或更早版本升级还需检查 {#previous}
 
 保留博客根目录的 `_config.morii.yml`。如果想沿用原来的行为，在首次构建前把需要的字段合并到已有配置中，同名配置块只保留一个。
 
-| 功能 | v1.1.5 的默认行为 | 如何调整 |
+| 功能 | v1.1.5 起的默认行为 | 如何调整 |
 | --- | --- | --- |
 | [天气卡片](/config/widgets) | 卡片仍默认关闭。已启用时，访客浏览器会向 IP125 请求估算城市，定位失败再用站点坐标。 | 要固定城市，设置 `clock.location_mode: fixed` 并保留经纬度。 |
 | [文章封面](/config/content) | 构建时会尝试读取公网 HTTPS 封面并缓存主色，首次构建可能更慢。 | 设置 `images.remote_cover_tone: false` 可关闭外链取色，保留本地取色。 |
@@ -55,14 +77,15 @@ npm list hexo-theme-morii
 
 ```bash [Git 安装]
 git -C themes/morii status --short --branch
-git -C themes/morii fetch origin tag v1.1.5
-git -C themes/morii switch --detach v1.1.5
+git -C themes/morii fetch origin tag v1.1.6
+git -C themes/morii switch --detach v1.1.6
+npm --prefix themes/morii ci --omit=dev
 git -C themes/morii describe --tags --exact-match
 ```
 
 :::
 
-npm 会下载当前标记为 `latest` 的版本，并将实际版本号写入 `package.json` 和锁文件。要复现 v1.1.5，可以将 `@latest` 改为 `@1.1.5`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.5`。切换前先保存主题源码中的本地改动。
+npm 会下载当前标记为 `latest` 的版本，并将实际版本号写入 `package.json` 和锁文件。要复现 v1.1.6，可以将 `@latest` 改为 `@1.1.6`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.6`。切换前先保存主题源码中的本地改动。
 
 ## 3. 按需调整首页
 
