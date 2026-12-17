@@ -1,10 +1,19 @@
 extends includes/layout.pug
 
 block content
-  .wrap
-    .panel.special-page.error-page
-      span.special-page__icon 404
-      h1 #{morii_t("页面走丢了")}
-      p #{morii_t("或许可以从首页重新出发。")}
-      a.button.button--primary(href=url_for('/')) #{morii_t("返回首页 →")}
-      button.button.service-button(type='button' data-open-search) #{morii_t("搜索文章 ⌕")}
+  section.error-page(aria-labelledby='missing-title')
+    include includes/lost-orbit.svg
+    h1#missing-title
+      span.sr-only 404 ·
+      = morii_t("页面走丢了")
+    p= morii_t("链接可能有误，或页面已被移动。")
+    .error-actions
+      a(href=url_for('/'))
+        svg(viewBox='0 0 24 24' aria-hidden='true')
+          path(d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z')
+        = morii_t("返回首页")
+      button(type='button' data-open-search)
+        svg(viewBox='0 0 24 24' aria-hidden='true')
+          circle(cx='10.5' cy='10.5' r='7.5')
+          path(d='m16 16 5 5')
+        = morii_t("搜索文章")

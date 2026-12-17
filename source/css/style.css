@@ -976,29 +976,6 @@ img.content-inline-image{display:inline-block;vertical-align:-.15em;height:var(-
   font-size:12px;
   color:var(--accent)
 }
-.special-page{
-  text-align:center;
-  padding:65px 30px;
-  margin:24px auto 70px;
-  max-width:700px
-}
-.special-page__icon{
-  display:block;
-  color:var(--accent);
-  font-size:55px
-}
-.special-page h2,.special-page h1{
-  font-size:32px;
-  margin:8px 0
-}
-.special-page p{
-  color:var(--muted);
-  font-size:14px
-}
-.special-page .button--primary{
-  background:var(--accent);
-  color:white
-}
 .music-frame iframe{
   width:100%;
   height:450px;

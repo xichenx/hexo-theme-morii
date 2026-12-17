@@ -1,0 +1,43 @@
+<svg class="lost-orbit" viewBox="0 0 600 250" aria-hidden="true" fill="none">
+  <defs>
+    <linearGradient id="lost-ink" x2=".4" y2="1">
+      <stop stop-color="#93aaff"/><stop offset=".55" stop-color="currentColor"/><stop offset="1" stop-color="#6461d9"/>
+    </linearGradient>
+    <radialGradient id="lost-globe" cx=".32" cy=".22" r=".83">
+      <stop stop-color="#bbecff"/><stop offset=".5" stop-color="#819eff"/><stop offset=".86" stop-color="#6265ec"/><stop offset="1" stop-color="#494ebd"/>
+    </radialGradient>
+    <linearGradient id="lost-ring">
+      <stop stop-color="#9c9eff"/><stop offset=".5" stop-color="#d5dcff"/><stop offset="1" stop-color="#a0caff"/>
+    </linearGradient>
+    <path id="lost-four" d="M81 0h19q12 0 12 12v78h9q11 0 11 11v7q0 11-11 11h-9v19q0 12-12 12H88q-12 0-12-12v-19H13Q0 119 0 106v-9q0-7 6-15L62 10Q69 0 81 0ZM76 41 39 90h37Z" fill-rule="evenodd"/>
+    <path id="lost-star" d="M0-12Q2-2 11 0 2 2 0 12-2 2-11 0-2-2 0-12"/>
+  </defs>
+  <path d="M29 165C-14 231 142 245 306 212S591 84 542 53C512 34 445 35 401 40" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 7" stroke-linecap="round" opacity=".36"/>
+  <g fill="url(#lost-ink)">
+    <use href="#lost-four" x="60" y="55"/>
+    <use href="#lost-four" x="408" y="55"/>
+  </g>
+  <g class="lost-planet">
+    <g transform="translate(300 130) rotate(-23)">
+      <path d="M-99 0a99 20 0 0 1 198 0" stroke="#8797e8" stroke-width="10"/>
+      <circle r="67" fill="url(#lost-globe)"/>
+      <path d="M-51-28Q-8-11 51-26M-20-43q22 6 47 1M-41 35q43 10 74 1" stroke="white" stroke-width="9" opacity=".17" stroke-linecap="round"/>
+      <path d="M-99 0a99 20 0 0 0 198 0" stroke="url(#lost-ring)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-46-35q11-16 37-21" stroke="white" opacity=".5" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g fill="#ffb854">
+    <use href="#lost-star" x="72" y="60"/>
+    <use href="#lost-star" transform="translate(559 169) scale(.82)"/>
+    <circle cx="360" cy="51" r="4"/>
+  </g>
+  <g fill="currentColor">
+    <use href="#lost-star" x="231" y="48"/>
+    <use href="#lost-star" transform="translate(389 199) scale(.7)"/>
+    <circle cx="38" cy="130" r="4" opacity=".45"/>
+    <circle cx="566" cy="116" r="3"/>
+    <circle cx="199" cy="220" r="5" opacity=".4"/>
+  </g>
+  <path d="m373 40 34-17-9 15 8 14Z" fill="#87a1ff"/>
+  <path d="m373 40 25-2 8 14Z" fill="currentColor"/>
+</svg>
