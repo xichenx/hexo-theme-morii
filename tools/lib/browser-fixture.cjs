@@ -37,6 +37,10 @@ const options = {
   },
   // Keep archive fixtures away from month boundaries across host time zones.
   sourceOverrides: {
+    '_data/about.yml': yaml.dump({
+      ...yaml.load(readFileSync(join(__dirname, '../../demo/source/_data/about.yml'), 'utf8')),
+      game: { game_title: '原神', game_bg: '/icons/brand/morii-logo.png' }
+    }),
     '_posts/flowchart.md': [
       '---', 'title: 分组流程图', 'date: 2018-03-15', 'permalink: posts/flowchart/', '---', '',
       '```mermaid', 'flowchart LR', 'subgraph Build["构建"]', 'A[编译] --> B[测试]', 'end', '```', '',

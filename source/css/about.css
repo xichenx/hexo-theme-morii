@@ -595,14 +595,9 @@ a.about-project:is(:hover,:focus-visible) { color: white; outline-color: white; 
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-motion=on] .about-game[data-game-in-view] .about-game__loading img {
-    animation: about-game-charge 3.5s cubic-bezier(.28, .11, .32, 1) both;
+    animation: about-game-charge 3.5s cubic-bezier(.28, .11, .32, 1) infinite;
   }
   html[data-motion-paused] .about-game .about-game__loading img { animation-play-state: paused; }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html[data-motion=on] .about-game[data-game-in-view]:hover .about-game__loading img {
-    animation-iteration-count: infinite;
-  }
 }
 @keyframes about-game-charge {
   0% { clip-path: inset(0 100% 0 0); }

@@ -39,3 +39,24 @@ test('about cards reflow from split view to portrait and landscape', async ({ pa
     }
   }
 });
+
+test.describe('game loading motion', () => {
+  test.use({ javaScriptEnabled: true, reducedMotion: 'no-preference' });
+
+  test('the loading animation loops in view without hover and stops off screen', async ({ page }) => {
+    await ready(page, 'about/');
+    await page.mouse.move(1, 1);
+    const card = page.locator('.about-game');
+    const loading = card.locator('.about-game__loading img');
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveAttribute('data-game-in-view', '');
+    await expect(loading).toHaveCSS('animation-iteration-count', 'infinite');
+    await expect.poll(() => loading.evaluate(img =>
+      img.getAnimations().find(item => item.animationName === 'about-game-charge')?.effect.getComputedTiming().currentIteration ?? -1
+    ), { timeout: 6500 }).toBeGreaterThanOrEqual(1);
+    await page.addStyleTag({ content: 'main::after { content: ""; display: block; height: 110vh; }' });
+    await page.locator('.site-footer').scrollIntoViewIfNeeded();
+    await expect(card).not.toHaveAttribute('data-game-in-view', '');
+    await expect(loading).toHaveCSS('animation-name', 'none');
+  });
+});
