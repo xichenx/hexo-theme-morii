@@ -62,13 +62,83 @@ hexo.extend.helper.register('morii_album', (data, path) => {
   return requested ? albums(data, forPage(hexo, this).t).find(album => album.path === requested) : undefined;
 });
 
-hexo.extend.helper.register('morii_about', data => {
+hexo.extend.helper.register('morii_about', (data, creativity, bangumis) => {
   const source = (Array.isArray(data) ? data.find(item => item && typeof item === 'object') : data) || {};
   const badges = ['left', 'right'].map(side => array(source.avatarSkills?.[side]).map(text).filter(Boolean));
+  const stack = source.techStack === false ? [] : (Array.isArray(creativity) ? creativity : [creativity])
+    .flatMap(group => array(group?.creativity_list))
+    .filter(item => text(item?.name))
+    .map(item => ({
+      name: text(item.name),
+      icon: resource(item.icon),
+      color: /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(text(item.color)) ? text(item.color) : ''
+    }));
+  const projects = array(source.projects).filter(item => text(item?.name)).map(item => ({
+    name: text(item.name), description: text(item.description),
+    icon: resource(item.icon), link: navigationTarget(item.url)
+  }));
+  const mapEmbed = httpUrl(source.map?.embed);
+  const cityMap = mapEmbed && new URL(mapEmbed);
+  const anime = navigationTarget(source.anime?.url);
+  const gameUid = text(source.game?.game_uid);
+  const curated = array(source.comic?.comic_list).filter(item => text(item?.name)).map(item => ({
+    name: text(item.name), cover: resource(item.cover), link: navigationTarget(item.href)
+  }));
+  const watching = source.comic?.source === 'bangumis'
+    ? array(bangumis?.watching).filter(item => text(item?.title) && resource(item.cover)).slice(0, 5).map(item => ({
+      name: text(item.title), cover: resource(item.cover),
+      link: /^[1-9]\d*$/.test(text(item.id)) ? navigationTarget('https://www.bilibili.com/bangumi/media/md' + item.id + '/') : undefined
+    })) : [];
+  const info = source.selfInfo || {};
+  const personality = source.personalities || {};
+  const facts = [1, 2, 3].map(i => ({
+    label: text(info['selfInfoTips' + i]),
+    value: text(i === 1 ? info.selfInfoContentYear : info['selfInfoContent' + i])
+  })).filter(item => item.value);
   return {
     name: text(source.name), description: text(source.description), avatar: resource(source.avatarImg), subtitle: text(source.subtitle),
     motto: [text(source.maxim?.maxim_top), text(source.maxim?.maxim_bottom)].join(''),
-    badges, skills: badges.flat(),
+    badges, skills: badges.flat(), stack, projects,
+    anime: anime && { link: anime, title: text(source.anime.title), description: text(source.anime.description) },
+    facts,
+    city: {
+      label: text(source.map?.title), name: text(source.map?.StrengthenTitle),
+      light: resource(source.map?.background), dark: resource(source.map?.backgroundDark),
+      preview: resource(source.map?.preview),
+      embed: cityMap && cityMap.origin === 'https://www.openstreetmap.org' && cityMap.pathname === '/export/embed.html' ? mapEmbed : '',
+      link: navigationTarget(source.map?.url)
+    },
+    personality: {
+      name: text(personality.author_name), type: text(personality.personality_type),
+      image: resource(personality.personality_img), link: navigationTarget(personality.name_url)
+    },
+    rewardMethods: array(source.reward_methods).flatMap(item => {
+      const label = text(item?.label);
+      const qr = navigationTarget(item?.qr);
+      const link = navigationTarget(item?.url) || qr;
+      return label && link ? [{ label, qr, link }] : [];
+    }),
+    supporters: array(source.reward_list).filter(item => text(item?.name)).map(item => {
+      const rawAmount = text(item.amount);
+      const amount = /^\d+(?:\.\d{1,2})?$/.test(rawAmount) ? Number(rawAmount) : NaN;
+      const date = item.date ?? item.datatime;
+      return {
+        name: text(item.name),
+        amount: Number.isFinite(amount) && amount > 0 ? amount.toFixed(2) : '',
+        suffix: text(item.suffix),
+        highlight: Number.isFinite(amount) && amount >= 50,
+        ...timelineDate(typeof date === 'string' ? date.replace(/^(\d{4}-\d{2}-\d{2})T00:00:00\.000Z$/, '$1') : date)
+      };
+    }),
+    game: {
+      label: text(source.game?.game_tips),
+      name: text(source.game?.game_title),
+      image: resource(source.game?.game_bg),
+      mobileImage: resource(source.game?.game_bg_mobile),
+      uid: /^(?:UID[:：]\s*)?\d{6,16}$/i.test(gameUid) ? gameUid.replace(/^(?:UID[:：]\s*)?/i, 'UID: ') : ''
+    },
+    comicTitle: text(source.comic?.comic_title),
+    comics: watching.length ? watching : curated,
     pursuit: {
       label: text(source.aboutsiteTips?.tips),
       lines: [source.aboutsiteTips?.title1, source.aboutsiteTips?.title2].map(text).filter(Boolean),

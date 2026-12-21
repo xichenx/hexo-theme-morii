@@ -171,8 +171,10 @@ html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_
               if theme.reading_list && theme.reading_list.enable === true
                 a(href=url_for('/reading-list/')) #{morii_t("稍后阅读")}
           span #{morii_t("用 Hexo 与 Morii Theme 构建")}
+        - var aboutMap = page.type === 'about' ? morii_about(site.data.about).city : null
+        - var showMapCredit = aboutMap && aboutMap.name && aboutMap.preview && aboutMap.embed
         - var footerRuntime = morii_runtime()
-        if footerRuntime || morii_filings().length
+        if footerRuntime || morii_filings().length || showMapCredit
           .footer-meta
             if footerRuntime
               p.footer-runtime(data-site-start=footerRuntime.start)
@@ -180,6 +182,8 @@ html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_
                 span(data-runtime-value)= footerRuntime.value
                 span.footer-runtime__heart(aria-hidden='true') ♥
             include footer-filing.pug
+            if showMapCredit
+              a(href='https://www.openstreetmap.org/copyright') © OpenStreetMap
     include navigation-panel.pug
     include social-dialog.pug
     if is_post() && tocOptions.enabled

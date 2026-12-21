@@ -5,9 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const source = fs.readFileSync(path.join(__dirname, '../source/js/motion.js'), 'utf8');
-function fixture({ reduced = false, support = true, enabled = true, desktop = true } = {}) {
+function fixture({ reduced = false, support = true, enabled = true, desktop = true, content = null } = {}) {
   const dom = new JSDOM(`<html data-motion="${enabled ? 'on' : 'off'}"><body><main id="main"><section class="hero__main"><div class="eyebrow">MORII</div><h1>首页</h1><p>介绍</p><div class="hero__actions"><a href="#">开始阅读</a></div></section><article class="post-card"><a href="#">阅读</a></article></main></body></html>`, { runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
+  if (content) window.document.querySelector('main').innerHTML = content;
   const observers = []; const mutations = []; const animations = [];
   const preference = { matches: reduced, addEventListener(type, listener) { this.changed = listener; } };
   window.matchMedia = query => query.includes('pointer: fine') ? { matches: desktop, addEventListener() {} } : preference;
@@ -25,7 +26,7 @@ function fixture({ reduced = false, support = true, enabled = true, desktop = tr
       observe() {} disconnect() {}
     };
     window.Element.prototype.animate = function (frames, options) {
-      const animation = { element: this, frames, options, cancelled: false, finished: new Promise(() => {}), cancel() { this.cancelled = true; } };
+      const animation = { element: this, frames, options, cancelled: false, pause() { this.paused = true; }, play() { this.paused = false; }, finished: new Promise(() => {}), cancel() { this.cancelled = true; } };
       animations.push(animation); return animation;
     };
   }
@@ -137,4 +138,31 @@ test('disabled motion, unsupported browsers and initial reduced motion keep all 
     assert.equal(f.window.document.querySelector('.post-card').style.opacity, '');
     f.dom.window.close();
   }
+});
+
+test('about words glide to a repeated first row and pause outside the viewport', () => {
+  const f = fixture({ content: '<section class="about-card about-pursuit"><div class="about-words"><div><strong>A</strong><strong>B</strong><strong aria-hidden="true">A</strong></div></div></section>' });
+  const card = f.window.document.querySelector('.about-pursuit');
+  const [rotation] = f.animations;
+  assert.equal(rotation.paused, true);
+  assert.equal(rotation.frames.at(-1).transform, 'translateY(-200%)');
+  assert.equal(rotation.frames[1].transform, rotation.frames[0].transform);
+  assert.ok(rotation.frames[1].offset < rotation.frames[2].offset);
+  assert.ok(f.observers[1].elements.has(card));
+  f.observers[1].enter([card]);
+  assert.equal(rotation.paused, false);
+  f.observers[1].callback([{ target: card, isIntersecting: false }]);
+  assert.equal(rotation.paused, true);
+  f.preference.matches = true;
+  f.preference.changed();
+  assert.equal(rotation.cancelled, true);
+  f.dom.window.close();
+});
+
+test('about portrait staggers labels without starting a loop for one word', () => {
+  const f = fixture({ content: '<div class="about-portrait"><div class="about-avatar"></div><div class="about-badges"><span>A</span><span>B</span></div></div><div class="about-words"><div><strong>A</strong></div></div>' });
+  assert.equal(f.animations.length, 0);
+  f.observers[0].enter([f.window.document.querySelector('.about-portrait')]);
+  assert.deepEqual(f.animations.map(a => a.options.delay), [0, 60, 115]);
+  f.dom.window.close();
 });

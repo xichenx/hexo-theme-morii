@@ -34,9 +34,36 @@
     }, { threshold: .35 });
     writingObserver.observe(wordmark);
   };
-  const selector = '.hero__main, .hero-mini, .section-heading, .feature-card, .post-card, .profile-card, .side-card, .discovery-card, .selected-card, .friend-card, .feed-card, .photo-card, .taxonomy-card, .related-card, .archive-tree-item, .page-intro, .article-header';
+  const selector = '.hero__main, .hero-mini, .section-heading, .feature-card, .post-card, .profile-card, .side-card, .discovery-card, .selected-card, .friend-card, .feed-card, .photo-card, .taxonomy-card, .related-card, .archive-tree-item, .page-intro, .article-header, .about-portrait, .about-card';
   const seen = new WeakSet();
-  const ambientSelector = '.hero__main';
+  const ambientSelector = '.hero__main, .about-portrait, .about-pursuit, .about-stack, .about-game';
+  const words = main.querySelector('.about-words > div');
+  let rotation;
+  let inView = false;
+  let hovered = false;
+  const syncRotation = () => {
+    if (!rotation) return;
+    if (inView && !hovered && !document.hidden) rotation.play();
+    else rotation.pause();
+  };
+  words?.parentElement.addEventListener('pointerenter', event => {
+    hovered = event.pointerType === 'mouse';
+    syncRotation();
+  });
+  words?.parentElement.addEventListener('pointerleave', () => { hovered = false; syncRotation(); });
+  const startRotation = () => {
+    // The final row repeats the first word for a seamless loop at any font size.
+    if (!words || words.childElementCount < 3) return;
+    const count = words.childElementCount - 1;
+    const frames = [];
+    for (let i = 0; i <= count; i++) {
+      const transform = 'translateY(' + (-100 * i) + '%)';
+      frames.push({ transform, offset: i / count });
+      if (i < count) frames.push({ transform, offset: (i + .82) / count, easing: 'cubic-bezier(.45,0,.15,1)' });
+    }
+    rotation = words.animate(frames, { duration: 2800 * count, iterations: Infinity });
+    rotation.pause();
+  };
   let ambientObserved = new WeakSet();
   const active = new Map();
   let observed = new WeakSet();
@@ -57,12 +84,18 @@
   };
   const stop = (finishInk = true) => {
     if (finishInk) finishWriting();
+    rotation?.cancel();
+    rotation = undefined;
+    inView = false;
     reveals?.disconnect(); ambient?.disconnect(); changes?.disconnect();
     reveals = ambient = changes = undefined;
     for (const element of active.keys()) cancel(element);
     observed = new WeakSet();
     ambientObserved = new WeakSet();
-    main.querySelectorAll(ambientSelector).forEach(element => element.style.setProperty('--morii-ambient-state', 'paused'));
+    main.querySelectorAll(ambientSelector).forEach(element => {
+      element.style.setProperty('--morii-ambient-state', 'paused');
+      if (element.matches('.about-game')) element.removeAttribute('data-game-in-view');
+    });
   };
   const register = node => {
     if (!reveals || stopped || preference?.matches || root.dataset.motion === 'off' || node.nodeType !== 1) return;
@@ -85,6 +118,16 @@
         reveals.unobserve(element);
         if (seen.has(element)) return;
         seen.add(element);
+        if (element.matches('.about-portrait')) {
+          const avatar = element.querySelector('.about-avatar');
+          if (avatar) play(avatar, [{ rotate: '6deg', scale: .92 }, { rotate: '0deg', scale: 1 }], 0, 650);
+          element.querySelectorAll('.about-badges').forEach(group => {
+            [...group.children].forEach((badge, i) => {
+              play(badge, [{ opacity: .4, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], 60 + Math.min(i, 4) * 55, 420);
+            });
+          });
+          return;
+        }
         if (element.matches('.hero__main')) {
           // Keep the large hero and title painted from the first frame (including LCP).
           [...element.children].filter(child => child.matches('.eyebrow, h1, p, .hero__actions')).forEach((child, index) => {
@@ -95,12 +138,18 @@
         const order = groups.get(element.parentElement) || 0;
         groups.set(element.parentElement, order + 1);
         // Stagger siblings, not unrelated sections; no baseline CSS hides content.
-        const heroCard = element.matches('.hero-mini');
+        const heroCard = element.matches('.hero-mini, .about-card');
         play(element, [{ opacity: heroCard ? .7 : .25, translate: heroCard ? '0 10px' : '0 14px' }, { opacity: 1, translate: '0 0' }], Math.min(order, 3) * 55);
       });
     }, { threshold: .06 });
+    startRotation();
     ambient = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (words && entry.target.contains(words)) {
+        inView = entry.isIntersecting;
+        syncRotation();
+      }
       entry.target.style.setProperty('--morii-ambient-state', entry.isIntersecting ? 'running' : 'paused');
+      if (entry.target.matches('.about-game')) entry.target.toggleAttribute('data-game-in-view', entry.isIntersecting);
     }));
     register(main);
     if (typeof MutationObserver === 'function') {
@@ -110,6 +159,7 @@
   };
   const visibility = () => {
     root.toggleAttribute('data-motion-paused', document.hidden);
+    syncRotation();
     if (document.hidden) {
       finishWriting();
       for (const element of active.keys()) cancel(element);

@@ -1,12 +1,13 @@
-- var profile = morii_about(site.data.about)
+- var profile = morii_about(site.data.about, site.data.creativity, site.data.bangumis)
 - var name = profile.name || config.author || config.title
 - var avatar = profile.avatar || morii_identity().avatar
 - var motto = profile.motto || morii_identity().tagline
 - var mottoText = motto || profile.subtitle
 - var distinctSubtitle = motto && profile.subtitle && motto.replace(/[^\p{L}\p{N}]/gu, '') !== profile.subtitle.replace(/[^\p{L}\p{N}]/gu, '')
-- var albumCount = morii_albums(site.data.album).length
 - var pursuit = profile.pursuit
 - var hasPursuit = pursuit.lines.length || pursuit.words.length
+- var anime = profile.anime
+- var showAnime = anime && (!anime.link.local || morii_has_page(anime.link.path))
 mixin badges(items)
   .about-badges
     each item in items
@@ -30,79 +31,207 @@ section.about-hero(aria-labelledby='about-name')
       a.about-introduction__link(href=url_for('/archives/'))= morii_t("来看看我的笔记 →")
       include ../social-links.pug
 .about-directory
-  section.about-card.about-topics
-    h2= morii_t("正在记录的主题")
-    .about-topics__content
-      .about-stat-grid
-        a(href=url_for('/archives/'))
-          strong= site.posts.length
-          span= morii_t("篇文章")
-        a(href=morii_has_page('/categories/') ? url_for('/categories/') : null)
-          strong= site.categories.length
-          span= morii_t("个主题")
-        if albumCount
-          a(href=morii_has_page('/album/') ? url_for('/album/') : null)
-            strong= albumCount
-            span= morii_t("本相册")
-      if site.categories.length
-        .pill-cloud
-          each category in morii_categories(site.categories, 8)
-            a(href=url_for(category.path))
-              = category.name
-              small= category.count
-    if site.posts.length
-      h3= morii_t("最新文章")
-      each post in site.posts.sort('date', -1).limit(3).toArray()
-        a.about-post(href=url_for(post.path))
-          time(datetime=date_xml(post.date))= date(post.date, 'MM.DD')
-          span= post.title
-          b(aria-hidden="true") ↗
-  if hasPursuit || profile.careers.length
-    .about-side
-      if hasPursuit
-        .about-card.about-pursuit(data-motion=theme.motion && theme.motion.enable === false ? 'off' : 'on')
-          if pursuit.label
-            small= pursuit.label
-          each line in pursuit.lines
-            strong= line
-          if pursuit.words.length
-            .about-words(style={'--count': pursuit.words.length})
-              div
-                each word in pursuit.words
-                  strong= word
-          svg.about-plane(aria-hidden="true" viewBox="0 0 210 130" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round")
-            path(stroke-dasharray="4 6" stroke-linecap="round" d="M3 96C52 144 111 92 82 77S62 133 137 65")
-            path(fill="var(--surface)" d="M107 39 196 9 166 88 144 61 126 72 128 51Z")
-            path(fill="currentColor" d="M128 51 196 9 136 56 126 72Z")
-            path(d="M136 56 144 61")
-      if profile.careers.length
-        section.about-card.about-career
-          if profile.careerLabel
-            small= profile.careerLabel
-          h2= profile.careerTitle || morii_t("一路走来")
-          ol.about-journey(role='list')
-            each career in profile.careers
-              li
-                if career.datetime
-                  time.about-journey-date(datetime=career.datetime)= career.date
-                else if career.date
-                  span.about-journey-date= career.date
-                - var careerLabel = career.title || career.description
-                if career.link
-                  a(href=career.link.local ? url_for(career.link.path) : career.link.path)= careerLabel
-                else if career.title
-                  strong= careerLabel
-                else
-                  p= careerLabel
-                if career.title && career.description
-                  p= career.description
+  if profile.stack.length
+    section.about-card.about-stack
+      h2= morii_t("技术栈")
+      - var split = Math.ceil(profile.stack.length / 2)
+      - var rolling = profile.stack.length >= 8
+      .about-stack__window(class=rolling ? 'about-stack__window--rolling' : null)
+        each row in [profile.stack.slice(0, split), profile.stack.slice(split)]
+          if row.length
+            .about-stack__row(style={ '--loop-time': (row.length * 4) + 's' })
+              each copy in (rolling ? [false, true] : [false])
+                ul.about-stack__list(role='list' aria-hidden=copy ? 'true' : null)
+                  each skill in row
+                    li.about-skill
+                      span.about-item-icon(data-image-fallback style=skill.color ? { 'background-color': skill.color } : null)
+                        span.about-item-icon__fallback(aria-hidden='true')= Array.from(skill.name)[0]
+                        if skill.icon
+                          img(src=url_for(skill.icon) alt='' width='24' height='24' loading='lazy' decoding='async')
+                      span= skill.name
+  if profile.projects.length
+    section.about-card.about-projects#projects
+      h2= morii_t("作品与开源")
+      ul.about-projects__list(role='list')
+        each project in profile.projects
+          li
+            - var link = project.link
+            #{link ? 'a' : 'div'}.about-project(href=link ? (link.local ? url_for(link.path) : link.path) : null)
+              .about-project__copy
+                strong= project.name
+                if project.description
+                  p= project.description
+                if link
+                  span.about-project__action
+                    = /^https?:\/\/github\.com\//i.test(link.path) ? 'GitHub' : morii_t("查看项目")
+                    svg(viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+                      path(d="M5 15 15 5M5 5h10v10")
+              .about-project__art(aria-hidden='true')
+                svg(viewBox='0 0 240 200' fill='none')
+                  g(stroke='currentColor')
+                    ellipse(cx=120 cy=100 rx=114 ry=44 transform='rotate(-31 120 100)' opacity='.6')
+                    ellipse(cx=120 cy=100 rx=104 ry=79 transform='rotate(-31 120 100)' opacity='.24')
+                  g(fill='currentColor')
+                    circle(cx=34 cy=161 r=4)
+                    circle(cx=189 cy=23 r=2.5)
+                    path(d='M44 27q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11M189 131q1 14 14 15-13 1-14 15-1-14-14-15 13-1 14-15')
+                span.about-item-icon(data-image-fallback)
+                  span.about-item-icon__fallback= Array.from(project.name)[0]
+                  if project.icon
+                    img(src=url_for(project.icon) alt='' width='96' height='96' loading='lazy' decoding='async')
+  if hasPursuit
+    .about-card.about-pursuit
+      if pursuit.label
+        small= pursuit.label
+      each line in pursuit.lines
+        strong= line
+      if pursuit.words.length
+        .about-words
+          div
+            each word in pursuit.words
+              strong= word
+            if pursuit.words.length > 1
+              strong(aria-hidden="true")= pursuit.words[0]
+      svg.about-plane(aria-hidden="true" viewBox="0 0 210 130" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round")
+        path(stroke-dasharray="4 6" stroke-linecap="round" d="M3 96C52 144 111 92 82 77S62 133 137 65")
+        g
+          path(fill="var(--surface)" d="M107 39 196 9 166 88 144 61 126 72 128 51Z")
+          path(fill="currentColor" d="M128 51 196 9 136 56 126 72Z")
+          path(d="M136 56 144 61")
+  if profile.careers.length
+    section.about-card.about-career
+      if profile.careerLabel
+        small= profile.careerLabel
+      h2= profile.careerTitle || morii_t("一路走来")
+      ol.about-journey(role='list')
+        each career in profile.careers
+          li
+            if career.datetime
+              time.about-journey-date(datetime=career.datetime)= career.date
+            else if career.date
+              span.about-journey-date= career.date
+            - var careerLabel = career.title || career.description
+            if career.link
+              a(href=career.link.local ? url_for(career.link.path) : career.link.path)= careerLabel
+            else if career.title
+              strong= careerLabel
+            else
+              p= careerLabel
+            if career.title && career.description
+              p= career.description
   if mottoText
     .about-card.about-motto
       blockquote= mottoText
       if distinctSubtitle
         p= profile.subtitle
 
-  if theme.about && theme.about.show_interests && (profile.music || profile.interest)
+  if theme.about && theme.about.show_interests
+    if profile.comics.length
+      section.about-card.about-comics
+        h2= profile.comicTitle || morii_t("追番列表")
+        .about-posters
+          each comic, index in profile.comics
+            - var target = comic.link
+            #{target ? 'a' : 'div'}.about-poster(href=target ? (target.local ? url_for(target.path) : target.path) : null title=comic.name data-image-fallback)
+              b(aria-hidden='true')= String(index + 1).padStart(2, '0')
+              if comic.cover
+                img(src=url_for(comic.cover) alt='' loading='lazy' referrerpolicy='no-referrer')
+              span= comic.name
+    if profile.game.name
+      section.about-card.about-scene.about-game
+        svg.about-scene__art(viewBox="0 0 220 180" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round")
+          g(transform="rotate(-14 110 80)")
+            path(d="M76 33H144Q179 28 189 72L202 122Q207 161 176 144L145 115H75L44 144Q13 161 18 122L31 72Q41 28 76 33Z" fill="#9991ff" stroke="#443789" stroke-width="5")
+            path(d="M76 25H144Q179 20 189 64L202 114Q207 153 176 136L145 107H75L44 136Q13 153 18 114L31 64Q41 20 76 25Z" fill="#f1edff" stroke="#fff" stroke-width="4")
+            path(d="M51 66H83M67 50V82" stroke="#37326d" stroke-width="11")
+            circle(cx=142 cy=75 r=8 fill="#7b74ff")
+            circle(cx=164 cy=55 r=8 fill="#ff7898")
+            path(d="M102 92H118" stroke="#ab9df0" stroke-width="5")
+        if profile.game.image
+          .about-scene__image(data-image-fallback)
+            if profile.game.mobileImage
+              picture
+                source(media='(max-width: 760px)' srcset=url_for(profile.game.mobileImage))
+                img(src=url_for(profile.game.image) alt='' loading='lazy')
+            else
+              img(src=url_for(profile.game.image) alt='' loading='lazy')
+        small= profile.game.label || morii_t("游戏")
+        h2= profile.game.name
+        .about-game__footer
+          if profile.game.name === '原神'
+            span.about-game__loading(aria-hidden='true')
+              img(src='https://yuanshen.site/imgs/loading-bar.png' alt='' width='500' height='62' loading='lazy' decoding='async' referrerpolicy='no-referrer')
+          if profile.game.uid
+            span.about-game__uid= profile.game.uid
+  if profile.city.name && profile.city.preview
+    section.about-card.about-city-preview
+      details
+        summary
+          span.sr-only= morii_t("城市信息")
+          img(src=url_for(profile.city.preview) alt='' width='1100' height='440' loading='lazy' decoding='async')
+      .about-city-preview__info
+        div
+          small= profile.city.label || morii_t("城市")
+          h2= profile.city.name
+        if profile.city.link
+          a(href=profile.city.link.local ? url_for(profile.city.link.path) : profile.city.link.path aria-label=morii_t("打开地图") title=morii_t("打开地图"))
+            svg(viewBox='0 0 24 24' width='19' height='19' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+              path(d='M7 17 17 7M7 7h10v10')
+  else if profile.city.name && profile.city.embed
+    section.about-card.about-city-map
+      iframe(src=profile.city.embed title=profile.city.name loading='lazy' referrerpolicy='no-referrer' tabindex='-1')
+      details.about-city-map__details
+        summary
+          span.sr-only= morii_t("城市信息")
+          span.about-city-map__close(aria-hidden='true') ×
+        .about-city-map__info
+          div
+            small= profile.city.label || morii_t("城市")
+            h2= profile.city.name
+          if profile.city.link
+            a(href=profile.city.link.local ? url_for(profile.city.link.path) : profile.city.link.path)
+              = morii_t("打开地图")
+              span(aria-hidden='true')  ↗
+  else if profile.city.name
+    section.about-card.about-scene.about-city
+      svg.about-scene__art(viewBox="0 0 220 160" aria-hidden="true" stroke-linejoin="round")
+        g(transform="rotate(9 110 80)")
+          path(d="M12 55 73 31 142 56 201 32V126L143 150 74 125 12 150Z" fill="#9bdfc8" stroke="white" stroke-width="6")
+          path(d="M73 35 142 59V146L73 122Z" fill="#6bb6ba")
+          path(d="M15 99 73 70 142 118 198 84M47 45V83L95 130M151 52 177 97V135" fill="none" stroke="#fff" stroke-width="6")
+        path(d="M115 99Q78 60 78 41A37 37 0 1 1 152 41Q152 60 115 99Z" fill="#ff796b" stroke="#fff" stroke-width="4")
+        circle(cx=115 cy=41 r=13 fill="#fff")
+      if profile.city.light || profile.city.dark
+        .about-scene__image(data-image-fallback)
+          img(src=url_for(profile.city.light || profile.city.dark) alt='' loading='lazy')
+        if profile.city.dark && profile.city.light
+          .about-scene__image.about-city__night(data-image-fallback)
+            img(src=url_for(profile.city.dark) alt='' loading='lazy')
+      small= profile.city.label || morii_t("城市")
+      h2= profile.city.name
+  if profile.facts.length
+    section.about-card.about-facts
+      h2= morii_t("个人档案")
+      dl
+        each fact in profile.facts
+          div
+            dt= fact.label
+            dd= fact.value
+  - var persona = profile.personality
+  if persona.name || persona.type
+    section.about-card.about-persona
+      small= morii_t("性格")
+      h2
+        #{persona.link ? 'a' : 'span'}(href=persona.link ? (persona.link.local ? url_for(persona.link.path) : persona.link.path) : null)
+          = persona.name || persona.type
+          if persona.link
+            span(aria-hidden='true')  ↗
+      if persona.name && persona.type
+        strong= persona.type
+      if persona.image
+        .about-persona__image(data-image-fallback)
+          img(src=url_for(persona.image) alt='' loading='lazy')
+  if theme.about && theme.about.show_interests && (profile.music || profile.interest || showAnime)
     section.about-card.about-interests
       h2= morii_t("屏幕之外")
       .about-interests__list
@@ -120,5 +249,65 @@ section.about-hero(aria-labelledby='about-name')
               strong= profile.interest
               if profile.interestDescription
                 small= profile.interestDescription
+        if showAnime
+          a.about-interest(href=anime.link.local ? url_for(anime.link.path) : anime.link.path)
+            span(aria-hidden='true') ▷
+            div
+              strong= anime.title || morii_t("追番列表")
+              if anime.description
+                small= anime.description
+            span(aria-hidden='true') ↗
+  if profile.supporters.length
+    section.about-card.about-supporters#reward(aria-labelledby='about-reward-title')
+      - var latestReward = profile.supporters.map(supporter => supporter.datetime).filter(Boolean).sort().pop()
+      .about-supporters__top
+        .about-supporters__intro
+          small= morii_t("致谢")
+          h2#about-reward-title= morii_t("赞赏名单")
+          p= morii_t("谢谢你们对这个博客的支持。")
+        if profile.rewardMethods.length
+          .about-supporters__charge
+            button.about-supporters__button(type='button' aria-haspopup='dialog' aria-controls='about-reward-panel')
+              svg(viewBox='0 0 24 24' width='23' height='23' fill='currentColor' aria-hidden='true')
+                path(d='M13.3 2.5 4.5 14h6.6l-.5 7.5L19.5 10h-6.6l.4-7.5Z')
+              = morii_t("为 TA 充电")
+            .about-supporters__board
+              svg(viewBox='0 0 154 64' fill='none' stroke='currentColor' stroke-width='3' aria-hidden='true')
+                defs
+                  g#about-reward-circuit
+                    path(d='M0 14h36l13-8h67M0 23h36l15-11h103M0 32h37M0 41h37l13 8h66M0 49h37l15 11h102')
+                    circle(cx='119' cy='6' r='3')
+                    circle(cx='119' cy='49' r='3')
+                use.about-supporters__trace(href='#about-reward-circuit')
+                use.about-supporters__trace-fill(href='#about-reward-circuit')
+                use.about-supporters__trace-pulse(href='#about-reward-circuit')
+              span= morii_t("共 {0} 人赞赏", new Set(profile.supporters.map(item => item.name)).size)
+      ul.about-supporters__list(role='list')
+        each supporter in profile.supporters
+          li
+            strong= supporter.name
+            if supporter.amount || supporter.date
+              .about-supporters__entry-meta
+                if supporter.amount
+                  span.about-supporters__amount(class=supporter.highlight ? 'about-supporters__amount--highlight' : null)= '¥' + supporter.amount + supporter.suffix
+                if supporter.datetime
+                  time(datetime=supporter.datetime)= supporter.date
+                else if supporter.date
+                  span.about-supporters__date= supporter.date
+      if latestReward
+        .about-supporters__updated
+          = morii_t("最新更新时间")
+          time(datetime=latestReward)= latestReward
+      if profile.rewardMethods.length
+        dialog#about-reward-panel.about-supporters__panel(aria-label=morii_t("为 TA 充电"))
+          form(method='dialog')
+            button.about-supporters__panel-close(aria-label=morii_t("关闭"))= morii_t("关闭")
+          ul.about-supporters__methods(role='list')
+            each method in profile.rewardMethods
+              li
+                a(href=method.link.local ? url_for(method.link.path) : method.link.path)
+                  if method.qr
+                    img(src=method.qr.local ? url_for(method.qr.path) : method.qr.path alt=morii_t("{0}赞赏二维码", method.label) width='136' height='136' loading='lazy')
+                  span= method.label
 if page.content
   .page-prose.panel!= page.content

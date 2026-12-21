@@ -22,20 +22,20 @@ test('the about timeline shows dates and its internal link works without JavaScr
 test('about cards reflow from split view to portrait and landscape', async ({ page }) => {
   await ready(page, 'about/');
   await expect(page.locator('main h1')).toHaveCount(1);
+  await expect(page.locator('.about-topics, .about-stat-grid, .about-page .pill-cloud, .about-recent, .about-post')).toHaveCount(0);
+  await expect(page.locator('.about-introduction__link')).toHaveAttribute('href', '/layout/archives/');
   for (const [width, height] of [[600, 900], [768, 1024], [834, 1194], [1024, 768]]) {
     await page.setViewportSize({ width, height });
     await noOverflow(page);
+    const cards = await page.locator('.about-directory > .about-card').evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(cards.length).toBeGreaterThan(0);
     const directory = await page.locator('.about-directory').boundingBox();
-    const topics = await page.locator('.about-topics').boundingBox();
-    const side = await page.locator('.about-side').boundingBox();
-    if (width < 980) {
-      expect(topics.width).toBeCloseTo(directory.width, 0);
-      expect(side.y).toBeGreaterThan(topics.y + topics.height);
+    if (width < 680 || cards.length === 1) {
+      expect(cards[0].width).toBeCloseTo(directory.width, 0);
     } else {
-      expect(side.x).toBeGreaterThan(topics.x + topics.width);
-    }
-    for (const date of await page.locator('.about-post time').all()) {
-      await expect(date).toHaveCSS('white-space', 'nowrap');
+      expect(cards[1].x).toBeGreaterThan(cards[0].right);
+      expect(cards[1].y).toBeCloseTo(cards[0].y, 0);
     }
   }
 });

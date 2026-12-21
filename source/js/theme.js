@@ -92,6 +92,17 @@
       requestAnimationFrame(() => requestAnimationFrame(show));
     } else show();
   };
+  const rewardPanel = document.getElementById('about-reward-panel');
+  if (rewardPanel) {
+    const rewardButton = document.querySelector('[aria-controls="about-reward-panel"]');
+    rewardButton?.addEventListener('click', () => window.MoriiShowModal(rewardPanel));
+    let pressedBackdrop = false;
+    rewardPanel.addEventListener('pointerdown', event => { pressedBackdrop = event.target === rewardPanel; });
+    rewardPanel.addEventListener('click', event => {
+      if (pressedBackdrop && event.target === rewardPanel) rewardPanel.close();
+      pressedBackdrop = false;
+    });
+  }
   // Hidden dialogs, motion and the inactive music capsule do not block first paint.
   document.querySelectorAll('link[data-deferred-style]').forEach(link => { link.media = 'all'; });
   const themeButton = document.getElementById('theme-toggle');

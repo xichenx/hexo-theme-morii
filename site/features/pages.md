@@ -122,9 +122,38 @@ like:
 | `music.music_title` | 音乐偏好文字，不是播放器歌单配置 |
 | `like.like_title` / `like_bottom` | 兴趣标题与说明 |
 
+技术栈读取博客自己的 `source/_data/creativity.yml`，沿用 AnZhiYu 的 `creativity_list`。每项填写 `name`，也可填 `icon` 和十六进制 `color`。满 8 项时双排反向轮播，悬停暂停。关闭主题动效或系统开启减少动态效果时自动平铺。没有技能条目时自动隐藏。已有技能配置但想隐藏这张卡片，可以在 `about.yml` 设置 `techStack: false`。
+
+作品和追番入口也通过站点的 `about.yml` 配置。下面是可选示例：
+
+```yaml
+projects:
+  - name: 我的项目
+    description: 用一句话介绍这个项目。
+    url: https://example.com/project
+anime:
+  title: 追番
+  description: 我的番剧清单
+  url: /bangumis/
+```
+
+项目可以选填 `icon`。追番入口位于「屏幕之外」，站内目标页面存在时才显示。未填写 `projects` 或 `anime` 的站点会隐藏相应内容。
+
+关于页也会读取以下可选资料。留空的卡片自动隐藏。
+
+| 配置 | 展示内容 |
+| --- | --- |
+| `comic.source` | 设为 `bangumis` 时从 `source/_data/bangumis.json` 的 `watching` 按顺序取前 5 部有标题和封面的番剧，无可用数据时回退到手动列表 |
+| `comic.comic_list` | 每项填写 `name`，可选 `cover` 和 `href`，窄屏可横向浏览 |
+| `game.game_title` | 游戏名，可用 `game_tips` 和 `game_bg` 配置标题和背景 |
+| `map.StrengthenTitle` | 城市名，可配 `title`、`background` 和 `backgroundDark` |
+| `selfInfo` | `selfInfoTips1/2/3` 分别对应 `selfInfoContentYear`、`selfInfoContent2`、`selfInfoContent3` |
+| `personalities` | `author_name`、`personality_type`、`personality_img` 和 `name_url` |
+| `reward_list` | 在关于页独立展示赞赏名单，显示署名 `name` 和日期 `date`，兼容 `datatime`，有有效 `amount` 时显示金额，可选 `suffix`。留空时自动隐藏 |
+
 时间线按数据文件中的顺序展示，原有只填 `desc` 的条目可直接使用。建议把具体日期写成带引号的 `YYYY-MM` 或 `YYYY-MM-DD`，时间范围可直接写成文字。
 
-兴趣与音乐偏好区域还受主题配置 `about.show_interests` 控制。想隐藏它，在 `_config.morii.yml` 中设置：
+番剧、游戏、兴趣与音乐偏好区域还受主题配置 `about.show_interests` 控制。想隐藏它，在 `_config.morii.yml` 中设置：
 
 ```yaml
 about:
