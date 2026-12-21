@@ -1296,7 +1296,19 @@ a.footer-filing__item:focus-visible { outline: 2px solid var(--accent); outline-
 .mobile-toc { display: none; margin: 24px 22px 0; padding: 13px 17px; border-radius: 13px; background: var(--surface-2); }
 .mobile-toc summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--accent); }
 .mobile-toc .toc-content { max-height: 280px; margin-top: 8px; }
-.back-to-top { position: fixed; bottom: calc(24px + var(--safe-bottom)); right: calc(22px + var(--safe-right)); z-index: 15; box-shadow: var(--shadow); }
+.back-to-top { padding: 0; position: fixed; bottom: calc(24px + var(--safe-bottom)); right: calc(22px + var(--safe-right)); z-index: 15; box-shadow: var(--shadow); }
+.back-to-top svg { width: 20px; height: 20px; }
+@media (min-width: 480px) and (any-pointer: coarse) {
+  .header-actions .icon-button, .back-to-top {
+    min-width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    appearance: none;
+  }
+  .header-actions .icon-button:not(.header-search), .back-to-top { width: 44px; padding: 0; }
+  .header-actions .icon-button svg, .back-to-top svg { width: 22px; height: 22px; }
+  .site-nav a { display: flex; align-items: center; min-height: 44px; }
+}
 .back-to-top[data-back-top-percent]{width:44px;height:44px;padding:0;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
 .article-body img[role=button], .photo-card img, .essay-images img { cursor: zoom-in; }
 .lightbox { width: min(1100px, calc(var(--safe-width) - 28px)); max-width: none; max-height: 92vh; padding: 40px 20px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); }

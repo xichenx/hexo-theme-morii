@@ -33,3 +33,29 @@ test('back-to-top shows page scroll progress and still returns to the top', asyn
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(backToTop).toBeHidden();
 });
+
+test('tablet controls keep touch targets through rotation and split view', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Needs a touch browser');
+  for (const [width, height, route] of [
+    [600, 900, 'categories/'], [768, 1024, ''], [834, 1194, 'about/'],
+    [1024, 768, 'posts/layout-stress/'], [1194, 834, 'archives/']
+  ]) {
+    await page.setViewportSize({ width, height });
+    await ready(page, route);
+    const buttons = page.locator('.header-actions button:visible');
+    expect(await buttons.count()).toBeGreaterThanOrEqual(3);
+    for (const button of await buttons.all()) {
+      const rect = await button.boundingBox();
+      expect(rect.width).toBeGreaterThanOrEqual(44);
+      expect(rect.height).toBe(44);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+      const icon = button.locator('svg:visible');
+      await expect(icon).toHaveCSS('width', '22px');
+      await expect(icon).toHaveCSS('height', '22px');
+    }
+    const back = page.locator('#back-to-top');
+    await expect(back).toHaveCSS('width', '44px');
+    await expect(back).toHaveCSS('height', '44px');
+    await noOverflow(page);
+  }
+});

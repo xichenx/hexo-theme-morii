@@ -44,7 +44,7 @@ test('theme builds independently at both domain root and a Pages subdirectory', 
       assert.equal(locations.has(canonical), !noindex, `${file}: sitemap agrees with indexing metadata`);
       if (file === 'index.html') {
         const backToTop = document.querySelector('#back-to-top');
-        assert.equal(backToTop.textContent.trim(), '↑');
+        assert.ok(backToTop.querySelector('svg[aria-hidden="true"] path'));
         assert.equal(backToTop.hasAttribute('data-back-top-percent'), false);
         const promo = document.querySelector('.theme-promo');
         const wordmark = promo.querySelector('h2');
