@@ -1,86 +1,124 @@
 - var profile = morii_about(site.data.about)
-.about-grid.about-grid--personal
-  .about-lead.panel
-    .about-introduction
-      span.section-kicker HELLO THERE
-      h2= profile.name || config.author
-      p= profile.description || morii_identity().intro || config.description
-      a.about-introduction__link(href=url_for('/archives/')) #{morii_t("来看看我的笔记 →")}
+- var name = profile.name || config.author || config.title
+- var avatar = profile.avatar || morii_identity().avatar
+- var motto = profile.motto || morii_identity().tagline
+- var mottoText = motto || profile.subtitle
+- var distinctSubtitle = motto && profile.subtitle && motto.replace(/[^\p{L}\p{N}]/gu, '') !== profile.subtitle.replace(/[^\p{L}\p{N}]/gu, '')
+- var albumCount = morii_albums(site.data.album).length
+- var pursuit = profile.pursuit
+- var hasPursuit = pursuit.lines.length || pursuit.words.length
+mixin badges(items)
+  .about-badges
+    each item in items
+      span= item
+
+section.about-hero(aria-labelledby='about-name')
+  .about-portrait
+    +badges(profile.badges[0])
+    .about-avatar(data-image-fallback aria-hidden='true')
+      span= name.slice(0, 1)
+      if avatar
+        img(src=url_for(avatar) alt='' width='168' height='168')
+      svg.about-doodle(viewBox="0 0 240 200" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round")
+        path(d="M22 54 8 47m24-7L20 21m26 13-2-16M206 141q2 16 17 18-15 3-18 19-1-16-16-19 14-3 17-18Z")
+        path(d="M218 108q1 9 10 11-9 1-11 10-1-9-10-11 9-1 11-10Z")
+    +badges(profile.badges[1])
+  .about-identity
+    h1#about-name= name
+    p= profile.description || morii_identity().intro || config.description
+    .about-actions
+      a.about-introduction__link(href=url_for('/archives/'))= morii_t("来看看我的笔记 →")
       include ../social-links.pug
-    .about-avatar(data-image-fallback)
-      span(aria-hidden='true')= (profile.name || config.author || morii_t("我")).slice(0, 1)
-      if profile.avatar || morii_identity().avatar
-        img(src=url_for(profile.avatar || morii_identity().avatar) alt=profile.name || config.author)
-  .about-motto.panel
-    span.section-kicker MY MOTTO
-    h2= profile.motto || morii_identity().tagline
-    p= profile.subtitle || morii_identity().intro
-  .about-stats.panel
-    span.section-kicker A LITTLE JOURNAL
-    h2 #{morii_t("每一篇，都是记录")}
-    .about-stat-grid
-      a(href=url_for('/archives/'))
-        strong= site.posts.length
-        span #{morii_t("篇文章")}
-      a(href=morii_has_page('/categories/') ? url_for('/categories/') : null)
-        strong= site.categories.length
-        span #{morii_t("个主题")}
-      a(href=morii_has_page('/album/') ? url_for('/album/') : null)
-        strong= morii_albums(site.data.album).length
-        span #{morii_t("本相册")}
-  .about-topics.panel
-    span.section-kicker TOPICS I WRITE ABOUT
-    h2 #{morii_t("正在记录的主题")}
-    if site.categories.length
-      .pill-cloud
-        each category in morii_categories(site.categories, 8)
-          a(href=url_for(category.path))= category.name
-    else
-      p #{morii_t("思考与日常，都会慢慢收进这里。")}
-  if profile.skills.length
-    .about-skills.panel
-      span.section-kicker SOMETHING ABOUT ME
-      h2 #{morii_t("一些关于我的事")}
-      .pill-cloud
-        each skill in profile.skills
-          span= skill
-  if profile.careers.length
-    .about-career.panel
-      span.section-kicker MY JOURNEY
-      h2 #{morii_t("一路走来")}
-      ol.about-journey(role='list')
-        each career in profile.careers
-          li
-            if career.datetime
-              time.about-journey-date(datetime=career.datetime)= career.date
-            else if career.date
-              span.about-journey-date= career.date
-            - var careerLabel = career.title || career.description
-            if career.link
-              a(href=career.link.local ? url_for(career.link.path) : career.link.path)= careerLabel
-            else if career.title
-              strong= careerLabel
-            else
-              p= careerLabel
-            if career.title && career.description
-              p= career.description
+.about-directory
+  section.about-card.about-topics
+    h2= morii_t("正在记录的主题")
+    .about-topics__content
+      .about-stat-grid
+        a(href=url_for('/archives/'))
+          strong= site.posts.length
+          span= morii_t("篇文章")
+        a(href=morii_has_page('/categories/') ? url_for('/categories/') : null)
+          strong= site.categories.length
+          span= morii_t("个主题")
+        if albumCount
+          a(href=morii_has_page('/album/') ? url_for('/album/') : null)
+            strong= albumCount
+            span= morii_t("本相册")
+      if site.categories.length
+        .pill-cloud
+          each category in morii_categories(site.categories, 8)
+            a(href=url_for(category.path))
+              = category.name
+              small= category.count
+    if site.posts.length
+      h3= morii_t("最新文章")
+      each post in site.posts.sort('date', -1).limit(3).toArray()
+        a.about-post(href=url_for(post.path))
+          time(datetime=date_xml(post.date))= date(post.date, 'MM.DD')
+          span= post.title
+          b(aria-hidden="true") ↗
+  if hasPursuit || profile.careers.length
+    .about-side
+      if hasPursuit
+        .about-card.about-pursuit(data-motion=theme.motion && theme.motion.enable === false ? 'off' : 'on')
+          if pursuit.label
+            small= pursuit.label
+          each line in pursuit.lines
+            strong= line
+          if pursuit.words.length
+            .about-words(style={'--count': pursuit.words.length})
+              div
+                each word in pursuit.words
+                  strong= word
+          svg.about-plane(aria-hidden="true" viewBox="0 0 210 130" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round")
+            path(stroke-dasharray="4 6" stroke-linecap="round" d="M3 96C52 144 111 92 82 77S62 133 137 65")
+            path(fill="var(--surface)" d="M107 39 196 9 166 88 144 61 126 72 128 51Z")
+            path(fill="currentColor" d="M128 51 196 9 136 56 126 72Z")
+            path(d="M136 56 144 61")
+      if profile.careers.length
+        section.about-card.about-career
+          if profile.careerLabel
+            small= profile.careerLabel
+          h2= profile.careerTitle || morii_t("一路走来")
+          ol.about-journey(role='list')
+            each career in profile.careers
+              li
+                if career.datetime
+                  time.about-journey-date(datetime=career.datetime)= career.date
+                else if career.date
+                  span.about-journey-date= career.date
+                - var careerLabel = career.title || career.description
+                if career.link
+                  a(href=career.link.local ? url_for(career.link.path) : career.link.path)= careerLabel
+                else if career.title
+                  strong= careerLabel
+                else
+                  p= careerLabel
+                if career.title && career.description
+                  p= career.description
+  if mottoText
+    .about-card.about-motto
+      blockquote= mottoText
+      if distinctSubtitle
+        p= profile.subtitle
+
   if theme.about && theme.about.show_interests && (profile.music || profile.interest)
-    .about-interests.panel
-      span.section-kicker BEYOND THE SCREEN
-      h2 #{morii_t("屏幕之外")}
-      if profile.music
-        a.about-interest(href=morii_has_page('/music/') ? url_for('/music/') : null)
-          span(aria-hidden='true') ♫
-          div
-            strong #{morii_t("听点音乐")}
-            small= profile.music
-          span(aria-hidden='true') ↗
-      if profile.interest
-        .about-interest
-          span(aria-hidden='true') ◈
-          div
-            strong= profile.interest
-            if profile.interestDescription
-              small= profile.interestDescription
+    section.about-card.about-interests
+      h2= morii_t("屏幕之外")
+      .about-interests__list
+        if profile.music
+          a.about-interest(href=morii_has_page('/music/') ? url_for('/music/') : null)
+            span(aria-hidden='true') ♫
+            div
+              strong #{morii_t("听点音乐")}
+              small= profile.music
+            span(aria-hidden='true') ↗
+        if profile.interest
+          .about-interest
+            span(aria-hidden='true') ◈
+            div
+              strong= profile.interest
+              if profile.interestDescription
+                small= profile.interestDescription
 if page.content
   .page-prose.panel!= page.content

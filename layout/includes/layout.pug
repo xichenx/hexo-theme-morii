@@ -61,6 +61,8 @@ html(data-hero-ink=heroPalette && heroPalette.useInk ? 'dark' : null lang=morii_
       link(rel='stylesheet' href=morii_asset('/css/effects.css'))
     if !theme.motion || theme.motion.enable !== false
       link(rel='stylesheet' href=morii_asset('/css/motion.css') media='print' data-deferred-style)
+    if page.type === 'about'
+      link(rel='stylesheet' href=morii_asset('/css/about.css'))
     if page.type === '404'
       link(rel='stylesheet' href=morii_asset('/css/404.css'))
     if is_archive()

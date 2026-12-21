@@ -4,8 +4,8 @@ block content
   - var isAirConditioner = page.path && page.path.startsWith('air-conditioner/')
   - var categoryLayout = morii_layout('categories')
   - var categoryEditorial = page.type === 'categories' && categoryLayout !== 'cards'
-  .wrap.listing-page(class=page.type === 'cinema' ? 'cinema-page' : categoryEditorial ? 'category-directory-page category-overview' : '')
-    if !gameHall && page.type !== 'cinema'
+  .wrap.listing-page(class=page.type === 'cinema' ? 'cinema-page' : categoryEditorial ? 'category-directory-page category-overview' : page.type === 'about' ? 'about-page' : '')
+    if !gameHall && page.type !== 'cinema' && page.type !== 'about'
       h1.sr-only= morii_page_title(page)
     case gameHall ? 'game-hall' : page.type
       when 'game-hall'

@@ -64,10 +64,17 @@ hexo.extend.helper.register('morii_album', (data, path) => {
 
 hexo.extend.helper.register('morii_about', data => {
   const source = (Array.isArray(data) ? data.find(item => item && typeof item === 'object') : data) || {};
+  const badges = ['left', 'right'].map(side => array(source.avatarSkills?.[side]).map(text).filter(Boolean));
   return {
     name: text(source.name), description: text(source.description), avatar: resource(source.avatarImg), subtitle: text(source.subtitle),
     motto: [text(source.maxim?.maxim_top), text(source.maxim?.maxim_bottom)].join(''),
-    skills: [...array(source.avatarSkills?.left), ...array(source.avatarSkills?.right)].map(text).filter(Boolean),
+    badges, skills: badges.flat(),
+    pursuit: {
+      label: text(source.aboutsiteTips?.tips),
+      lines: [source.aboutsiteTips?.title1, source.aboutsiteTips?.title2].map(text).filter(Boolean),
+      words: array(source.aboutsiteTips?.word).map(text).filter(Boolean)
+    },
+    careerTitle: text(source.careers?.title), careerLabel: text(source.careers?.tips),
     careers: array(source.careers?.list).map(item => ({
       title: text(item?.title), description: text(item?.desc), link: navigationTarget(item?.url), ...timelineDate(item?.date)
     })).filter(item => item.title || item.description),
