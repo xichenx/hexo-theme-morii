@@ -8,9 +8,22 @@ next:
 
 # 升级 Morii 1.1 系列
 
-这份指南适用于已经在用 Morii 的博客，以下以 **v1.1.6** 为例。首次接入可从[安装教程](/guide/getting-started)开始。
+这份指南适用于已经在用 Morii 的博客，当前目标版本为 **v1.1.7**。首次接入可从[安装教程](/guide/getting-started)开始。
 
-[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.6 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.6)
+[在线预览](https://xichenx.github.io/hexo-theme-morii/) · [44 秒功能演示](https://github.com/xichenx/hexo-theme-morii/blob/main/docs/media/morii-demo.mp4) · [v1.1.7 更新日志](https://github.com/xichenx/hexo-theme-morii/releases/tag/v1.1.7)
+
+## 从 v1.1.6 升级 {#about-117}
+
+保留博客目录中的 `_config.morii.yml`、`source/_data/about.yml` 和自有图片。新版关于页继续读取原有资料，新区块随配置显示。
+
+| 区块 | 配置与检查 |
+| --- | --- |
+| 首屏和技术栈 | 继续使用 `about.yml` 中的头像、介绍和标签。技术栈从 `source/_data/creativity.yml` 读取，手机上也可双排轮播。 |
+| 作品与档案 | 在 `about.yml` 中使用 `projects` 添加作品，使用 `map`、`selfInfo` 和 `personalities` 配置城市、档案与性格。 |
+| 追番和游戏 | 设置 `comic.source: bangumis` 可复用追番页数据。游戏图由 `game.game_bg` 提供，也可用 `game.game_bg_mobile` 单独配置手机背景。 |
+| 赞赏 | `reward_list` 配置名字、日期及可选金额。`reward_methods` 配置充电按钮打开后的赞赏方式。 |
+
+用桌面和手机打开 `/about/`，检查卡片重排、地图导航和赞赏弹窗。原神加载条在卡片可见时自动循环，开启系统「减少动态效果」时显示静态效果。[完整字段与示例](/features/pages)
 
 ## 从 v1.1.5 升级 {#changes}
 
@@ -77,15 +90,15 @@ npm list hexo-theme-morii
 
 ```bash [Git 安装]
 git -C themes/morii status --short --branch
-git -C themes/morii fetch origin tag v1.1.6
-git -C themes/morii switch --detach v1.1.6
+git -C themes/morii fetch origin tag v1.1.7
+git -C themes/morii switch --detach v1.1.7
 npm --prefix themes/morii ci --omit=dev
 git -C themes/morii describe --tags --exact-match
 ```
 
 :::
 
-npm 会下载当前标记为 `latest` 的版本，并将实际版本号写入 `package.json` 和锁文件。要复现 v1.1.6，可以将 `@latest` 改为 `@1.1.6`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.6`。切换前先保存主题源码中的本地改动。
+npm 会下载当前标记为 `latest` 的版本，并将实际版本号写入 `package.json` 和锁文件。要复现 v1.1.7，可以将 `@latest` 改为 `@1.1.7`。Git 命令适用于从官方仓库克隆的主题，最后应显示 `v1.1.7`。切换前先保存主题源码中的本地改动。
 
 ## 3. 按需调整首页
 

@@ -145,11 +145,13 @@ anime:
 | --- | --- |
 | `comic.source` | 设为 `bangumis` 时从 `source/_data/bangumis.json` 的 `watching` 按顺序取前 5 部有标题和封面的番剧，无可用数据时回退到手动列表 |
 | `comic.comic_list` | 每项填写 `name`，可选 `cover` 和 `href`，窄屏可横向浏览 |
-| `game.game_title` | 游戏名，可用 `game_tips` 和 `game_bg` 配置标题和背景 |
-| `map.StrengthenTitle` | 城市名，可配 `title`、`background` 和 `backgroundDark` |
+| `game.game_title` | 游戏名，可配 `game_tips`、`game_bg`、`game_bg_mobile` 和桌面显示的 `game_uid` |
+| `map.StrengthenTitle` | 城市名，可配 `title`、地图预览 `preview`、OpenStreetMap 嵌入地址 `embed` 和导航链接 `url`，旧 `background` 与 `backgroundDark` 继续支持 |
 | `selfInfo` | `selfInfoTips1/2/3` 分别对应 `selfInfoContentYear`、`selfInfoContent2`、`selfInfoContent3` |
 | `personalities` | `author_name`、`personality_type`、`personality_img` 和 `name_url` |
 | `reward_list` | 在关于页独立展示赞赏名单，显示署名 `name` 和日期 `date`，兼容 `datatime`，有有效 `amount` 时显示金额，可选 `suffix`。留空时自动隐藏 |
+
+另可配置 `reward_methods`。每项填写 `label`，并提供二维码路径 `qr` 或支持链接 `url`，关于页的充电按钮会打开这些方式。
 
 时间线按数据文件中的顺序展示，原有只填 `desc` 的条目可直接使用。建议把具体日期写成带引号的 `YYYY-MM` 或 `YYYY-MM-DD`，时间范围可直接写成文字。
 
