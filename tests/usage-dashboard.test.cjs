@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const { readFile } = require('node:fs/promises');
-const { join } = require('node:path');
+const { createHash, createHmac } = require('node:crypto');
+const { register } = require('node:module');
 const { test } = require('node:test');
 
 const origin = 'https://dashboard.example.com';
@@ -15,6 +15,19 @@ const env = {
 };
 
 const cookie = (response, name) => response.headers.getSetCookie().find(value => value.startsWith(name))?.split(';')[0];
+
+// Load the dashboard assets as text, matching the Wrangler configuration.
+const textModuleLoader = `
+  import { readFile } from 'node:fs/promises';
+  export async function load(url, context, nextLoad) {
+    if (url.startsWith('file:') && /\\.(css|sql)$/.test(url)) {
+      const contents = await readFile(new URL(url), 'utf8');
+      return { format: 'module', shortCircuit: true, source: 'export default ' + JSON.stringify(contents) };
+    }
+    return nextLoad(url, context);
+  }
+`;
+register('data:text/javascript,' + encodeURIComponent(textModuleLoader));
 
 async function makeApp(dashboard, github) {
   const { withGitHubLogin } = await import('../tools/usage/dashboard/auth.mjs');
@@ -87,8 +100,7 @@ test('GitHub login rejects other accounts and missing or unverified owner email'
 });
 
 test('owner login renders D1 aggregates and logout removes the session cookie', async t => {
-  const { createDashboard } = await import('../tools/usage/dashboard/dashboard.mjs');
-  const sql = await readFile(join(__dirname, '../tools/usage/stats.sql'), 'utf8');
+  const { default: app } = await import('../tools/usage/service.mjs');
   let periodColumn = 'week_start_utc';
   const today = new Date();
   const monday = new Date(today);
@@ -118,7 +130,6 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
     assert.equal(this, globalThis);
     return github(url, options);
   });
-  const app = await makeApp(createDashboard(sql, ''));
   const { state, flow } = await startLogin(app);
   const login = await app.fetch(callback(state, flow), env);
   assert.equal(login.status, 303);
@@ -144,4 +155,41 @@ test('owner login renders D1 aggregates and logout removes the session cookie', 
   const logout = await app.fetch(new Request(origin + '/auth/logout', { method: 'POST', headers: { ...headers, origin } }), env);
   assert.equal(logout.status, 303);
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
+});
+
+test('the unified Worker accepts signed reports without a dashboard session', async () => {
+  const { default: app } = await import('../tools/usage/service.mjs');
+  const siteId = createHash('sha256').update('blog.example.com').digest('hex');
+  const signingKey = 'fixture-only-receiver-key';
+  const signature = createHmac('sha256', signingKey).update(siteId).digest('hex');
+  const body = JSON.stringify({ siteId, version: '1.1.7', source: 'ci' });
+  const writes = [];
+  const receiverEnv = {
+    MORII_USAGE_SIGNING_KEY: signingKey,
+    DB: {
+      prepare(sql) {
+        assert.match(sql, /^INSERT INTO sites/);
+        return { bind: (...values) => ({ run: async () => writes.push(values) }) };
+      }
+    }
+  };
+  const reportUrl = origin + '/v1/installations';
+  function report(token) {
+    return app.fetch(new Request(reportUrl, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(Buffer.byteLength(body)),
+        authorization: 'Bearer ' + token
+      },
+      body
+    }), receiverEnv);
+  }
+
+  assert.equal((await app.fetch(new Request(reportUrl), receiverEnv)).status, 405);
+  assert.equal((await app.fetch(new Request(origin + '/unrecognized'), receiverEnv)).status, 404);
+  assert.equal((await report('0'.repeat(64))).status, 401);
+  assert.equal(writes.length, 0);
+  assert.equal((await report(signature)).status, 204);
+  assert.deepEqual(writes.map(row => [row[0], row[1], row[4], row[5]]), [[siteId, '1.1.7', 1, 'ci']]);
 });

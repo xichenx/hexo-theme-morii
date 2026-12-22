@@ -1,8 +1,8 @@
 # Morii 站点使用统计接收服务
 
-接收服务按正式站点地址去重，支持默认构建上报和既有签名部署上报。部署单独的 Cloudflare Worker，避免把服务端代码放进主题包或博客。
+接收服务按正式站点地址去重，支持默认构建上报和既有签名部署上报。接收服务和私有看板共用 `morii-usage` Worker 及 D1 数据库。
 
-1. 创建一个 D1 数据库，例如 `morii-usage`。在本目录创建 Wrangler 配置，为 `main` 指定 `worker.mjs`，添加 `DB` 绑定并填写数据库名称和 ID。
+1. 将 `wrangler.example.json` 复制为本地 `wrangler.json`，填写现有的 D1 数据库名称和 ID。全新部署可以先创建一个 `morii-usage` 数据库。
 2. 执行 `npx wrangler d1 execute morii-usage --remote --file=schema.sql` 初始化数据表，再运行 `npx wrangler d1 migrations apply morii-usage --remote`。已有数据库直接执行迁移。设置高熵随机密钥 `MORII_USAGE_SIGNING_KEY` 为 Worker Secret，再部署 Worker。
 3. 如需兼容既有签名流水线，在维护环境以同一个密钥设置 `MORII_USAGE_SIGNING_KEY`，执行 `node issue-token.cjs <博客正式网址>`，将结果交给自愿参与的站长。令牌仅用于该站点的构建环境。签名密钥只由接收方保管。
 4. 签名流水线将 Worker 的 `/v1/installations` HTTPS 地址放在生产流水线的 `MORII_USAGE_ENDPOINT`，令牌放在私密环境变量 `MORII_USAGE_TOKEN`。`hexo deploy` 完成后会自动上报，其他发布流程可在部署成功后运行 `npx hexo morii:report-usage`。
@@ -10,8 +10,11 @@
 ```json
 {
   "name": "morii-usage",
-  "main": "worker.mjs",
+  "main": "service.mjs",
   "compatibility_date": "2026-11-27",
+  "rules": [
+    { "type": "Text", "globs": ["**/*.css", "**/*.sql"], "fallthrough": true }
+  ],
   "d1_databases": [{
     "binding": "DB",
     "database_name": "morii-usage",
@@ -39,12 +42,12 @@
 
 ## 私有统计看板
 
-看板作为独立 Worker 部署，复用 `morii-usage` 数据库和 `stats.sql` 的只读查询。部署前确认数据库已应用接收服务的迁移。
+看板在同一个 Worker 的 `/` 提供 GitHub 登录，使用 `stats.sql` 查询现有 D1 数据。部署前确认数据库已应用接收服务的迁移。
 
-1. 在 GitHub 注册一个专用于看板的 OAuth App。主页填写看板的生产 HTTPS 地址，授权回调填写该地址加上 `/auth/callback`。
-2. 将 `dashboard/wrangler.example.json` 复制为本地 `dashboard/wrangler.json`，填入原有 D1 ID、生产 HTTPS origin（末尾无斜杠）、GitHub Client ID、管理员的固定数字用户 ID 和用户名。执行 `npx wrangler deploy --config dashboard/wrangler.json`。
-3. 对该 Worker 分别设置 `DASHBOARD_EMAIL`（管理员在 GitHub 已验证的邮箱）、`GITHUB_CLIENT_SECRET` 和 `DASHBOARD_SESSION_KEY`（例如用 `openssl rand -base64 32` 生成）。使用 Cloudflare 的加密 Secret 绑定，生产配置、邮箱和密钥保存在部署环境。
-4. 用指定账号登录检查各项汇总，再验证未登录和不同账号的访问。看板响应禁止缓存，预览 URL 默认关闭。
+1. 在 GitHub 注册一个专用于看板的 OAuth App。主页填写 `morii-usage` 的生产 HTTPS origin，授权回调填写该地址加上 `/auth/callback`。
+2. 在同一份 `wrangler.json` 里填写 `DASHBOARD_ORIGIN`（末尾无斜杠）、`GITHUB_CLIENT_ID`、管理员的固定数字用户 ID 和用户名。对 `morii-usage` 设置 `DASHBOARD_EMAIL`（管理员在 GitHub 已验证的邮箱）、`GITHUB_CLIENT_SECRET` 和 `DASHBOARD_SESSION_KEY`（例如用 `openssl rand -base64 32` 生成）。使用 Cloudflare 的加密 Secret 绑定。
+3. 执行 `npx wrangler deploy`。用指定账号登录检查各项汇总，再验证未登录和不同账号的访问。看板响应禁止缓存，预览 URL 默认关闭。
+4. 从独立看板迁移时，保留原来的 D1 和 `MORII_USAGE_SIGNING_KEY`。新地址登录和查询成功，且签名上报返回 `204` 并写入原 D1 后，再移除旧看板 Worker。
 
 登录仅请求 `user:email` 权限。Worker 在 GitHub 回调中核对固定用户 ID、用户名及已验证邮箱，登录凭据保存在有效期 1 小时的签名 Cookie 中。GitHub 访问令牌仅在回调期间用于获取身份。
 

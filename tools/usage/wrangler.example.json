@@ -1,11 +1,11 @@
 {
-  "name": "morii-usage-dashboard",
-  "main": "worker.mjs",
-  "compatibility_date": "2026-12-04",
+  "name": "morii-usage",
+  "main": "service.mjs",
+  "compatibility_date": "2026-11-27",
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "DASHBOARD_ORIGIN": "https://morii-usage-dashboard.YOUR_SUBDOMAIN.workers.dev",
+    "DASHBOARD_ORIGIN": "https://morii-usage.YOUR_SUBDOMAIN.workers.dev",
     "GITHUB_CLIENT_ID": "YOUR_GITHUB_CLIENT_ID",
     "GITHUB_OWNER_ID": "YOUR_GITHUB_USER_ID",
     "GITHUB_OWNER_LOGIN": "YOUR_GITHUB_LOGIN"
@@ -15,5 +15,8 @@
   ],
   "d1_databases": [
     { "binding": "DB", "database_name": "morii-usage", "database_id": "YOUR_D1_DATABASE_ID" }
+  ],
+  "ratelimits": [
+    { "name": "USAGE_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
   ]
 }
