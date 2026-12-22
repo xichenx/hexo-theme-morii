@@ -2,7 +2,7 @@
 
 const { createHash } = require('node:crypto');
 const { isIP } = require('node:net');
-const defaultEndpoint = 'https://morii-usage.xichen-dev.workers.dev/v2/installations';
+const defaultEndpoint = 'https://morii-usage.liumingzhi.cn/v2/installations';
 
 function webUrl(value) {
   try {

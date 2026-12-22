@@ -127,9 +127,9 @@ test('automatic reporting skips previews, failed builds and sites that disable i
   assert.equal(disabled.sent.length, 0);
 });
 
-test('automatic sender uses the built-in HTTPS endpoint and sends no token', async () => {
+test('automatic sender uses the Morii custom domain and sends no token', async () => {
   const fetcher = async (target, options) => {
-    assert.equal(target, 'https://morii-usage.xichen-dev.workers.dev/v2/installations');
+    assert.equal(target, 'https://morii-usage.liumingzhi.cn/v2/installations');
     assert.deepEqual(options.headers, { 'content-type': 'application/json' });
     assert.deepEqual(JSON.parse(options.body), { siteId: id, version, source: 'ci' });
     return new Response(null, { status: 204 });
